@@ -68,8 +68,7 @@ public sealed class DetachDeliveriesFromOrders : Migration
             name: "OrderId",
             table: "Deliveries",
             type: "integer",
-            nullable: false,
-            defaultValue: 0);
+            nullable: true);
 
         migrationBuilder.CreateIndex(
             name: "IX_Deliveries_OrderId",
