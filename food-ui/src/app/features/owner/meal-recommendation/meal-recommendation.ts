@@ -17,14 +17,13 @@ export class OwnerMealRecommendationComponent {
   readonly result = signal<any | null>(null);
   requestedDate = new Date().toISOString().slice(0, 10);
   startTime = '18:00';
-  scheduleStart = '09:00';
-  scheduleEnd = '22:00';
   durationMinutes = 120;
-  clientId = 1;
+  clientId = 0;
   peopleCount = 4;
   preferences = '';
 
   async submit(): Promise<void> {
+    if (!Number.isInteger(this.clientId) || this.clientId <= 0) { this.error.set('Enter a valid client ID.'); return; }
     this.loading.set(true);
     this.error.set('');
     this.result.set(null);
@@ -33,15 +32,13 @@ export class OwnerMealRecommendationComponent {
         clientId: Number(this.clientId),
         requestedDate: this.requestedDate,
         startTime: this.startTime,
-        scheduleStart: this.scheduleStart,
-        scheduleEnd: this.scheduleEnd,
         durationMinutes: Number(this.durationMinutes),
         peopleCount: Number(this.peopleCount),
         preferences: this.preferences.split(',').map(value => value.trim()).filter(Boolean),
       });
       this.result.set(result);
     } catch (error: any) {
-      this.error.set(error?.error?.detail ?? 'The recommendation could not be generated. Check Kafka and the Python service.');
+      this.error.set(error?.error?.detail ?? 'The recommendation could not be generated. Check the Kafka bridge and AI service.');
     } finally {
       this.loading.set(false);
     }
