@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DeliveryManCommandsService } from '../../../core/services/commerce/delivery-man-commands.service';
@@ -7,7 +8,7 @@ import { DeliveryManCommand } from '../../../shared/models/delivery-man-command.
 @Component({
   selector: 'app-delivery-man-commands',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './delivery-man-commands.html',
   styleUrl: './delivery-man-commands.css',
 })
