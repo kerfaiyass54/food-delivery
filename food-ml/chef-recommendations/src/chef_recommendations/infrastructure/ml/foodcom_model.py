@@ -8,7 +8,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 
 class FoodComRecipeModel:
-    """Sparse content model trained from locally downloaded Food.com recipe metadata."""
+    """Sparse content model trained from Food.com recipe metadata."""
 
     def __init__(self) -> None:
         self._recipes: list[dict[str, Any]] = []
@@ -25,18 +25,30 @@ class FoodComRecipeModel:
             stop_words="english",
             dtype=np.float32,
         )
-        documents = [
+        # Stream documents into sklearn instead of constructing a second full
+        # list of joined recipe strings (the source corpus is hundreds of MB).
+        documents = (
             " ".join(
                 str(recipe.get(field) or "")
                 for field in ("name", "description", "ingredients", "tags")
             )
             for recipe in recipes
-        ]
-        if not documents:
+        )
+        if not recipes:
             self._recipes, self._vectorizer, self._matrix = [], None, None
             return 0
         matrix = vectorizer.fit_transform(documents).tocsr()
-        self._recipes = recipes
+        # Keep only fields needed by inference; discard the bulky source text.
+        self._recipes = [
+            {
+                "id": int(recipe["id"]),
+                "name": recipe.get("name", ""),
+                "minutes": recipe.get("minutes"),
+                "average_rating": recipe.get("average_rating"),
+                "rating_count": recipe.get("rating_count", 0),
+            }
+            for recipe in recipes
+        ]
         self._vectorizer = vectorizer
         self._matrix = matrix
         return matrix.shape[0]
@@ -50,14 +62,14 @@ class FoodComRecipeModel:
         if count == 0:
             return []
         indices = np.argpartition(scores, -count)[-count:]
-        indices = sorted(indices, key=lambda idx: (-float(scores[idx]), int(self._recipes[idx]["id"])))
+        indices = sorted(indices, key=lambda idx: (-float(scores[idx]), self._recipes[idx]["id"]))
         return [
             {
-                "external_recipe_id": int(self._recipes[idx]["id"]),
+                "external_recipe_id": self._recipes[idx]["id"],
                 "name": self._recipes[idx]["name"],
-                "minutes": self._recipes[idx].get("minutes"),
-                "average_rating": self._recipes[idx].get("average_rating"),
-                "rating_count": self._recipes[idx].get("rating_count", 0),
+                "minutes": self._recipes[idx]["minutes"],
+                "average_rating": self._recipes[idx]["average_rating"],
+                "rating_count": self._recipes[idx]["rating_count"],
                 "content_similarity": round(float(scores[idx]), 4),
                 "source": "Food.com public recipe dataset",
             }
