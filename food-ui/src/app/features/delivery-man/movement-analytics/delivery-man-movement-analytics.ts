@@ -42,13 +42,14 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
   readonly activePreviousSession = computed(() =>
     (this.overview()?.recent_sessions ?? []).find(item => item.status === 'active') ?? null,
   );
-  readonly currentMetrics = computed<MovementMetrics | null>(() =>
-    this.analysis()?.metrics ?? this.overview()?.latest_route?.metrics ?? null,
-  );
+  readonly currentMetrics = computed<MovementMetrics | null>(() => {
+    if (this.trackingSessionId()) return null;
+    return this.analysis()?.metrics ?? this.overview()?.latest_route?.metrics ?? null;
+  });
   readonly routeCoordinates = computed(() => {
-    if (this.trackingSessionId() && this.liveCoordinates().length) return this.liveCoordinates();
-    const route = this.analysis()?.route ?? this.overview()?.latest_route?.geojson ?? null;
-    return route?.coordinates ?? [];
+    if (this.trackingSessionId()) return this.liveCoordinates();
+    if (this.analysis()) return this.analysis()?.route?.coordinates ?? [];
+    return this.overview()?.latest_route?.geojson?.coordinates ?? [];
   });
   readonly routeSvgPoints = computed(() => {
     const coordinates = this.routeCoordinates();
@@ -113,6 +114,7 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
     try {
       const session = await this.service.startTracking(deliveryId);
       this.trackingSessionId.set(session.id);
+      this.analysis.set(null);
       this.liveCoordinates.set([]);
       this.locationMessage.set('Requesting location permission…');
       this.lastPointSentAt = 0;
@@ -139,6 +141,7 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
     const now = Date.now();
     if (now - this.lastPointSentAt < 10000) return;
     this.lastPointSentAt = now;
+    this.liveCoordinates.update(points => [...points, [position.coords.longitude, position.coords.latitude]]);
     this.locationMessage.set('GPS signal active · recording movement securely');
     const payload = {
       latitude: position.coords.latitude,
