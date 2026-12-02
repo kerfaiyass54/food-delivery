@@ -30,4 +30,4 @@ jobs:
       - name: Compile Python modules
         run: python -m compileall -q app migrations scripts tests
       - name: Run unit tests
-        run: pytest -q
+        run: python -m pytest -q
