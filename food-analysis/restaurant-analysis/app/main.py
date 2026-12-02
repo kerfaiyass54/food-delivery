@@ -5,6 +5,7 @@ from typing import AsyncIterator
 from fastapi import FastAPI
 
 from app.api.routes.analyses import router as analyses_router
+from app.security import KeycloakAuthMiddleware
 from app.core.config import get_settings
 from app.db.session import engine
 
@@ -24,6 +25,7 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+app.add_middleware(KeycloakAuthMiddleware)
 app.include_router(analyses_router, prefix=settings.api_v1_prefix)
 
 
