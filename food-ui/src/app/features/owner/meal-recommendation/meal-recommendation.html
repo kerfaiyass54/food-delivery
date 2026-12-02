@@ -3,7 +3,7 @@
   <form class="planner-form" (ngSubmit)="submit()">
     <label>Requested date<input type="date" name="requestedDate" [(ngModel)]="requestedDate" required /></label>
     <label>Start time<input type="time" name="startTime" [(ngModel)]="startTime" required /></label>
-    <label>Duration (minutes)<input type="number" name="duration" min="15" max="1440" [(ngModel)]="durationMinutes" required /></label>
+    <label>Service opens<input type="time" name="scheduleStart" [(ngModel)]="scheduleStart" required /></label>\n    <label>Service closes<input type="time" name="scheduleEnd" [(ngModel)]="scheduleEnd" required /></label>\n    <label>Duration (minutes)<input type="number" name="duration" min="15" max="1440" [(ngModel)]="durationMinutes" required /></label>
     <label>People / portions<input type="number" name="people" min="1" max="500" [(ngModel)]="peopleCount" required /></label>
     <label>Client ID<input type="number" name="clientId" min="1" [(ngModel)]="clientId" required /></label>
     <label class="wide">Preferences (comma separated)<input type="text" name="preferences" [(ngModel)]="preferences" placeholder="vegetarian, no nuts, seasonal" /></label>
