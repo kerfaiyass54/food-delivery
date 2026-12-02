@@ -33,7 +33,7 @@ MAPPING = {
 
 
 class ElasticsearchAnalyticsRepository:
-    """Elasticsearch adapter. Rebuilds via a staging index and atomic alias swap."""
+    """Rebuilds into a staging index and switches the read alias atomically."""
 
     def __init__(self) -> None:
         settings = get_settings()
@@ -77,13 +77,15 @@ class ElasticsearchAnalyticsRepository:
             ]
             actions.append({"add": {"index": staging, "alias": self._alias}})
             self._client.indices.update_aliases(actions=actions)
-
-            for old_index in existing:
-                self._client.indices.delete(index=old_index, ignore_unavailable=True)
-            return succeeded
         except Exception:
             self._client.indices.delete(index=staging, ignore_unavailable=True)
             raise
+
+        # The alias now points at the new complete snapshot. Cleanup failure must
+        # never delete the live index or turn a successful swap into a failed rebuild.
+        for old_index in existing:
+            self._client.indices.delete(index=old_index, ignore_unavailable=True)
+        return succeeded
 
     def _search(self, **kwargs) -> dict:
         if not self._client.indices.exists_alias(name=self._alias):
