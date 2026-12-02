@@ -106,6 +106,13 @@ public partial class AddDeliveriesAndOrderTotals : Migration
                 { 2, "Sam Taylor", 30.00m, 5.00m },
                 { 3, "Jordan Lee", 22.00m, 4.00m }
             });
+
+        // Explicit seed IDs must advance the PostgreSQL identity sequence.
+        migrationBuilder.Sql(@"SELECT setval(
+            pg_get_serial_sequence('""DeliveryMen""', 'Id'),
+            GREATEST((SELECT COALESCE(MAX(""Id""), 1) FROM ""DeliveryMen""), 1),
+            true
+        );");
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
