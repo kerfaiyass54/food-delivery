@@ -16,6 +16,7 @@ export class OwnerShellComponent {
     { label: 'Restaurant', icon: 'shop', route: '/owner/restaurant' },
     { label: 'Chefs', icon: 'users', route: '/owner/chefs' },
     { label: 'Candidatures', icon: 'receipt', route: '/owner/candidatures' },
+    { label: 'Meal recommendation', icon: 'chart', route: '/owner/meal-recommendation' },
     { label: 'Command descriptions', icon: 'menu', route: '/owner/command-descriptions' },
     { label: 'Orders & deliveries', icon: 'truck', route: '/owner/deliveries' },
   ];
