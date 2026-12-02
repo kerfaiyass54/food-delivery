@@ -76,11 +76,6 @@ public partial class AddRestaurantEventsAndTickets : Migration
             column: "Date");
 
         migrationBuilder.CreateIndex(
-            name: "IX_Tickets_EventId",
-            table: "Tickets",
-            column: "EventId");
-
-        migrationBuilder.CreateIndex(
             name: "IX_Tickets_ClientId",
             table: "Tickets",
             column: "ClientId");
