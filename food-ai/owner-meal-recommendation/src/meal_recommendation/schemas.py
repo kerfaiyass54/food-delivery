@@ -9,6 +9,8 @@ class RecommendationRequest(BaseModel):
     command_id: int | None = Field(default=None, alias="commandId", gt=0)
     requested_date: date = Field(alias="requestedDate")
     start_time: time = Field(alias="startTime")
+    schedule_start: time = Field(alias="scheduleStart")
+    schedule_end: time = Field(alias="scheduleEnd")
     duration_minutes: int = Field(alias="durationMinutes", ge=15, le=1440)
     people_count: int = Field(alias="peopleCount", ge=1, le=500)
     preferences: list[str] = Field(default_factory=list, max_length=30)
