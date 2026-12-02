@@ -88,7 +88,7 @@ jobs:
           cache-dependency-path: food-ui/package-lock.json
       - name: Install dependencies
         working-directory: food-ui
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Build frontend
         working-directory: food-ui
         run: npm run build
