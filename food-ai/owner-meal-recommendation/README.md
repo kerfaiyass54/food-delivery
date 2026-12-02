@@ -49,11 +49,11 @@ Response envelope:
 }
 ```
 
-There are two independent RPC clients and response consumers: the menu agent consumes only the menu response topic; the budget agent consumes only the budget response topic. Each maintains a pending-future map keyed by its unique correlation ID and resolves only the matching future. Unmatched/late replies are ignored. Requests have a timeout and are never completed by another agent's reply.
+The quantity/budget agent receives the selected `clientId`, requested portions, date, and preferences; it must retrieve the client budget from the C# service rather than accepting a budget supplied by the UI. There are two independent RPC clients and response consumers: the menu agent consumes only the menu response topic; the budget agent consumes only the budget response topic. Each maintains a pending-future map keyed by its unique correlation ID and resolves only the matching future. Unmatched/late replies are ignored. Requests have a timeout and are never completed by another agent's reply.
 
 ## API
 
-- `POST /api/v1/recommendations`
+- `POST /api/v1/recommendations` with `ownerId`, `clientId`, `requestedDate`, `startTime`, `scheduleStart`, `scheduleEnd`, `durationMinutes`, `peopleCount`, and optional `preferences`.
 - `GET /api/v1/recommendations/{recommendation_id}`
 - `GET /api/v1/owners/{owner_id}/recommendations`
 - `GET /health`
