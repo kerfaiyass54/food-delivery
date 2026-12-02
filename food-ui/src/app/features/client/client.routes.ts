@@ -20,7 +20,7 @@ export const CLIENT_ROUTES: Routes = [
         loadComponent: () =>
           import('./profile/profile').then(module => module.ClientProfileComponent),
       },
-      { path: 'events', loadComponent: () => import('./buy-event-ticket/events').then(module => module.BuyEventTicketComponent) },
+      { path: 'event-tickets', loadComponent: () => import('./buy-event-ticket/events').then(module => module.BuyEventTicketComponent) },
     ],
   },
 ];
