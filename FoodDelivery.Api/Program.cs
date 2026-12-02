@@ -6,6 +6,7 @@ using FoodDelivery.Api.Services;
 using FoodDelivery.Api.Services.AgentKafkaBridge;
 using FoodDelivery.Api.Services.AgentKafkaBridge.Handlers;
 using FoodDelivery.Api.Services.AgentKafkaBridge.Kafka;
+using FoodDelivery.Api.Services.EventRecommendations;
 using Confluent.Kafka;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,6 +30,17 @@ builder.Services.AddSingleton<IProducer<Null, string>>(_ =>
         BootstrapServers = builder.Configuration["Kafka:BootstrapServers"] ?? "localhost:9092",
         ClientId = "food-delivery-agent-bridge-producer"
     }).Build());
+builder.Services.AddSingleton<IProducer<string, string>>(_ =>
+    new ProducerBuilder<string, string>(new ProducerConfig
+    {
+        BootstrapServers = builder.Configuration["Kafka:BootstrapServers"] ?? "localhost:9092",
+        ClientId = "food-delivery-event-recommendations-producer"
+    }).Build());
+builder.Services.AddHttpClient("EventRecommendation", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddScoped<IEventRecommendationService, EventRecommendationService>();
 builder.Services.AddSingleton<IAgentResponsePublisher, KafkaAgentResponsePublisher>();
 builder.Services.AddSingleton<AgentRequestDispatcher>();
 builder.Services.AddScoped<IMenuLookupHandler, MenuLookupHandler>();
