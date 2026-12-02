@@ -37,6 +37,38 @@ public sealed class DeliveryManCommandService : IDeliveryManCommandService
         return ServiceResult<IReadOnlyList<DeliveryManCommandDto>>.Success(commands);
     }
 
+    public async Task<ServiceResult<DeliveryDto>> SetDeliveryPriceAsync(
+        int deliveryManId, int deliveryId, decimal price, CancellationToken ct)
+    {
+        if (price <= 0 || price > 9999999999999999.99m)
+            return ServiceResult<DeliveryDto>.Invalid("The delivery price must be greater than zero.");
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(ct);
+        var delivery = await _db.Deliveries
+            .FromSqlInterpolated($"""
+                SELECT * FROM "Deliveries"
+                WHERE "Id" = {deliveryId} AND "DeliveryManId" = {deliveryManId}
+                FOR UPDATE
+                """)
+            .SingleOrDefaultAsync(ct);
+
+        if (delivery is null)
+            return ServiceResult<DeliveryDto>.Missing();
+
+        if (delivery.Status != DeliveryStatus.Pending)
+            return ServiceResult<DeliveryDto>.Conflicting("The delivery price can only be set while the delivery is pending.");
+
+        delivery.Price = decimal.Round(price, 2, MidpointRounding.AwayFromZero);
+        await _db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        var updated = await _db.Deliveries.AsNoTracking()
+            .Include(x => x.DeliveryMan)
+            .SingleAsync(x => x.Id == deliveryId, ct);
+
+        return ServiceResult<DeliveryDto>.Success(DeliveryDto.From(updated));
+    }
+
     public async Task<ServiceResult<DeliveryDto>> UpdateDeliveryStatusAsync(
         int deliveryManId, int deliveryId, DeliveryStatus status, CancellationToken ct)
     {
