@@ -112,3 +112,7 @@
 .command-checkout > button:disabled { opacity:.5; cursor:not-allowed; }
 @media(max-width:650px) { .command-builder { padding:17px 14px; } .command-checkout { align-items:stretch; flex-wrap:wrap; justify-content:space-between; } .command-checkout > button { flex-basis:100%; justify-content:center; } .command-item { gap:7px; } .command-item strong { min-width:48px; } }
 @media(prefers-reduced-motion:reduce) { .command-builder,.command-item { animation:none; } .command-checkout > button { transition:none; } }
+
+.command-description-field { display:grid; gap:7px; margin:0 0 14px; color:#8f786e; font-size:9px; font-weight:750; }
+.command-description-field textarea { width:100%; min-height:72px; padding:11px 12px; border:1px solid #eee0d8; border-radius:10px; background:#fff; color:#503b32; font:inherit; font-size:11px; resize:vertical; }
+.command-description-field textarea:focus { outline:2px solid #e8a08d66; border-color:#d97b68; }
