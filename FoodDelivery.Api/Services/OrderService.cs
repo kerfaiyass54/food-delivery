@@ -41,6 +41,9 @@ public sealed class OrderService : IOrderService
         if (products.Count != productIds.Length)
             return ServiceResult<OrderDto>.Missing();
 
+        if (products.Select(product => product.ChefId).Distinct().Count() != 1)
+            return ServiceResult<OrderDto>.Invalid("All products in one order must be prepared by the same chef.");
+
         var productsById = products.ToDictionary(x => x.Id);
         foreach (var line in request.Products)
         {
