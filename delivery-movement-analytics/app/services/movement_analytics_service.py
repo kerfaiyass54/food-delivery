@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.core.elasticsearch import get_elasticsearch
 from app.models.movement import MovementAnalysis, MovementPoint, MovementSession
 from app.repositories.command_context import CommandContextRepository
-from app.services.ai_analysis_service import analyse_patterns
+from app.services.ai_analysis_service import analyse_segment_samples
 from app.services.geospatial_service import calculate_route
 
 
@@ -139,8 +139,7 @@ class MovementAnalyticsService:
         aggregate_distance = aggregate_straight = active_minutes = idle_minutes = speed_weighted = 0.0
         max_speed = 0.0
         total_stops = total_points = 0
-        anomalies: list[dict] = []
-        insights: list[dict] = []
+        all_segment_samples: list[dict] = []
         latest_route = None
         latest_timestamp: datetime | None = None
 
@@ -171,9 +170,11 @@ class MovementAnalyticsService:
                     "duration_seconds": elapsed,
                     "speed_kmh": float(distance) / elapsed * 3.6 if elapsed else 0.0,
                 })
-            session_anomalies, session_insights = analyse_patterns(points, segments, metrics)
-            anomalies.extend({**item, "session_id": str(session_id)} for item in session_anomalies)
-            insights.extend(session_insights)
+            all_segment_samples.extend({
+                **segment,
+                "accuracy_m": points[index + 1]["accuracy_m"],
+                "session_id": str(session_id),
+            } for index, segment in enumerate(segments))
             if latest_timestamp is None or points[-1]["captured_at"] > latest_timestamp:
                 latest_timestamp = points[-1]["captured_at"]
                 latest_route = route
@@ -194,6 +195,7 @@ class MovementAnalyticsService:
             "route_efficiency_pct": round(min(100.0, aggregate_straight / aggregate_distance * 100.0), 2)
                 if aggregate_distance else 0.0,
         }
+        anomalies, insights = analyse_segment_samples(all_segment_samples, aggregate_metrics)
         analysis = MovementAnalysis(
             delivery_man_id=delivery_man_id,
             period_start=period_start,
