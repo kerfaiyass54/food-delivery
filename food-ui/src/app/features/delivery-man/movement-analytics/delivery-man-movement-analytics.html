@@ -89,7 +89,7 @@
             </svg>
             <div class="map-legend"><span><i class="start-dot"></i> START</span><span><i class="end-dot"></i> LAST GPS POINT</span></div>
           </div>
-          <div class="route-caption"><span><i class="bi bi-signpost"></i> Journey trace</span><span>{{ currentMetrics()?.point_count ?? 0 }} GPS points</span></div>
+          <div class="route-caption"><span><i class="bi bi-signpost"></i> Journey trace</span><span>{{ routeCoordinates().length }} GPS points</span></div>
         } @else {
           <div class="route-empty"><span><i class="bi bi-map"></i></span><b>No recorded route yet</b><small>Start a delivery journey to build your first GPS trace.</small></div>
         }
@@ -107,7 +107,7 @@
         </div>
         <div class="distance-chart">
           <div class="chart-heading"><b>Recent journeys</b><small>Distance in kilometres</small></div>
-          @for (session of overview()?.recent_sessions?.slice(0, 6); track session.id) {
+          @for (session of (overview()?.recent_sessions?.slice(0, 6) ?? []); track session.id) {
             <div class="distance-row"><span>DELIVERY #{{ session.delivery_id }}</span><div class="distance-track"><i [style.width.%]="sessionBarWidth(session.metrics.path_distance_km)"></i></div><b>{{ session.metrics.path_distance_km | number:'1.1-2' }} km</b></div>
           } @empty {
             <div class="chart-empty">Journey history will appear here after your first tracked delivery.</div>
