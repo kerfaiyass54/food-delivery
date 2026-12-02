@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using FoodDelivery.Api.Contracts.Commerce;
 using FoodDelivery.Api.Services;
 using Microsoft.AspNetCore.Mvc;
