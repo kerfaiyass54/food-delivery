@@ -48,3 +48,16 @@ Requests carry `requestId`, `correlationId`, `replyTo`, `commandId` and `payload
 
 ## Production considerations
 Use authenticated owner/client claims rather than caller-supplied IDs, verify owner/client relationships in the C# service, and add idempotency keys for recommendation generation. The recommendation is advisory only; stock and prices must be revalidated by the normal command workflow before order creation.
+
+## C# Kafka bridge
+
+The bridge lives in `FoodDelivery.Api/Services/AgentKafkaBridge/` and is split by responsibility:
+
+- `AgentKafkaBridgeService`: consumes requests and commits offsets only after a response is published.
+- `AgentRequestDispatcher`: validates and routes each request to the matching application handler.
+- `Contracts/`: request and response envelopes.
+- `Handlers/MenuLookupHandler`: reads available products and persisted restaurant hours/operating days.
+- `Handlers/ClientBudgetHandler`: reads the selected client's budget and stock/price catalogue.
+- `Kafka/KafkaAgentResponsePublisher`: serializes and publishes the correlated response.
+
+Configure the API with `FoodDelivery.Api/.env.kafka.example` (use ASP.NET Core environment-variable keys with double underscores). The default topic names match `.env.example`. Start Kafka, MongoDB and PostgreSQL, then start the C# API and this Python service. The bridge uses the existing EF Core entities and does not add or modify entities, DTOs, migrations or snapshots.
