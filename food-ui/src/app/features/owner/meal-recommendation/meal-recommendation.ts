@@ -17,6 +17,8 @@ export class OwnerMealRecommendationComponent {
   readonly result = signal<any | null>(null);
   requestedDate = new Date().toISOString().slice(0, 10);
   startTime = '18:00';
+  scheduleStart = '09:00';
+  scheduleEnd = '22:00';
   durationMinutes = 120;
   clientId = 1;
   peopleCount = 4;
@@ -31,6 +33,8 @@ export class OwnerMealRecommendationComponent {
         clientId: Number(this.clientId),
         requestedDate: this.requestedDate,
         startTime: this.startTime,
+        scheduleStart: this.scheduleStart,
+        scheduleEnd: this.scheduleEnd,
         durationMinutes: Number(this.durationMinutes),
         peopleCount: Number(this.peopleCount),
         preferences: this.preferences.split(',').map(value => value.trim()).filter(Boolean),
