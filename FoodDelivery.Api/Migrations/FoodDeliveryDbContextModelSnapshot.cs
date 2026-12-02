@@ -195,9 +195,9 @@ namespace FoodDelivery.Api.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
                     b.Property<DateTimeOffset>("Date").HasColumnType("timestamp with time zone");
                     b.Property<int>("DeliveryManId").HasColumnType("integer");
-                    b.Property<int>("OrderId").HasColumnType("integer");
+                    b.Property<int?>("OwnerId").HasColumnType("integer");
                     b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("character varying(20)");
-                    b.HasKey("Id"); b.HasIndex("DeliveryManId"); b.HasIndex("OrderId").IsUnique(); b.HasIndex("Status");
+                    b.HasKey("Id"); b.HasIndex("DeliveryManId"); b.HasIndex("OwnerId"); b.HasIndex("Status");
                     b.ToTable("Deliveries");
                 });
             modelBuilder.Entity("FoodDelivery.Api.Entities.DeliveryMan", b =>
@@ -492,8 +492,8 @@ namespace FoodDelivery.Api.Migrations
             modelBuilder.Entity("FoodDelivery.Api.Entities.Delivery", b =>
                 {
                     b.HasOne("FoodDelivery.Api.Entities.DeliveryMan", "DeliveryMan").WithMany("Deliveries").HasForeignKey("DeliveryManId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.HasOne("FoodDelivery.Api.Entities.FoodOrder", "Order").WithOne("Delivery").HasForeignKey("FoodDelivery.Api.Entities.Delivery", "OrderId").OnDelete(DeleteBehavior.Restrict).IsRequired();
-                    b.Navigation("DeliveryMan"); b.Navigation("Order");
+                    b.HasOne("FoodDelivery.Api.Entities.Owner", "Owner").WithMany("Deliveries").HasForeignKey("OwnerId").OnDelete(DeleteBehavior.Restrict);
+                    b.Navigation("DeliveryMan"); b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("FoodDelivery.Api.Entities.FoodOrder", b =>
@@ -640,13 +640,13 @@ namespace FoodDelivery.Api.Migrations
 
             modelBuilder.Entity("FoodDelivery.Api.Entities.FoodOrder", b =>
                 {
-                    b.Navigation("Delivery");
                     b.Navigation("Products");
                 });
 
             modelBuilder.Entity("FoodDelivery.Api.Entities.Owner", b =>
                 {
                     b.Navigation("Restaurant");
+                    b.Navigation("Deliveries");
                 });
 
             modelBuilder.Entity("FoodDelivery.Api.Entities.Product", b =>
