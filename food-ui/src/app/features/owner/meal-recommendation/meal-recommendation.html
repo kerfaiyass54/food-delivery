@@ -7,7 +7,7 @@
     <label>People / portions<input type="number" name="people" min="1" max="500" [(ngModel)]="peopleCount" required /></label>
     <label>Client ID<input type="number" name="clientId" min="1" [(ngModel)]="clientId" required /></label>
     <small class="wide">Client budget and restaurant opening hours are retrieved from the FoodDelivery API.</small>
-    <label class="wide">Preferences (comma separated)<input type="text" name="preferences" [(ngModel)]="preferences" placeholder="vegetarian, no nuts, seasonal" /></label>
+    <label class="wide">Preferred meal keywords (comma separated)<input type="text" name="preferences" [(ngModel)]="preferences" placeholder="pasta, grilled, seafood" /></label>
     <button type="submit" [disabled]="loading()">{{ loading() ? 'Agents are working…' : 'Generate meal recommendation' }}</button>
   </form>
   @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
