@@ -8,6 +8,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import asyncpg
 
 from event_recommendation.api import router
+from event_recommendation.security import KeycloakAuthMiddleware
 from event_recommendation.core.config import get_settings
 from event_recommendation.application.generate_suggestions import GenerateSuggestions
 from event_recommendation.application.ranking_service import EventRankingService
@@ -68,4 +69,5 @@ async def lifespan(app: FastAPI):
         await postgres.close()
 
 app = FastAPI(title="Client Event Recommendation", version="1.0.0", lifespan=lifespan)
+app.add_middleware(KeycloakAuthMiddleware)
 app.include_router(router)
