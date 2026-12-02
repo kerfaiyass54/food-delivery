@@ -15,7 +15,7 @@ src/command_descriptions/
 ```
 
 ## API
-- `POST /api/v1/commands/{command_id}/description`
+- `PUT /api/v1/commands/{command_id}/description`
 - `GET /api/v1/owners/{owner_id}/command-descriptions?limit=50`
 - `GET /api/v1/clients/{client_id}/command-descriptions?limit=50`
 - `GET /health`
