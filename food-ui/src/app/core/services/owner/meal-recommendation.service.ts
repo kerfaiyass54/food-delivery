@@ -54,6 +54,7 @@ export interface MealRecommendationResult {
     budget: number;
     currency: string;
     quantityPlan: QuantityPlanItem[];
+    requestedPortions: number;
     plannedPortions: number;
     uncoveredPortions: number;
     estimatedTotal: number;
