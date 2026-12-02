@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.elasticsearch import get_elasticsearch
-from app.models.movement import MovementPoint, MovementSession
+from app.models.movement import MovementAnalysis, MovementPoint, MovementSession
 from app.repositories.command_context import CommandContextRepository
 from app.schemas.movement import LocationPointRequest
 from app.services.ai_analysis_service import analyse_patterns
@@ -69,6 +69,8 @@ class TrackingService:
         age_seconds = (now - captured_at.astimezone(timezone.utc)).total_seconds()
         if age_seconds < -60 or age_seconds > settings.max_point_age_seconds:
             raise TrackingError("The GPS reading is outside the accepted time window.", 422)
+        if captured_at.astimezone(timezone.utc) < movement.started_at:
+            raise TrackingError("The GPS reading predates this tracking session.", 422)
 
         latest = await db.scalar(
             select(MovementPoint)
@@ -155,14 +157,26 @@ class TrackingService:
                     "speed_kmh": float(distance) / elapsed * 3.6 if elapsed else 0.0,
                 })
         anomalies, insights = analyse_patterns(points, segments, metrics)
+        analysis = MovementAnalysis(
+            delivery_man_id=delivery_man_id,
+            period_start=movement.started_at,
+            period_end=movement.ended_at,
+            metrics=metrics,
+            anomalies=anomalies,
+            route=route,
+            insights=insights,
+        )
+        db.add(analysis)
         await db.commit()
+        await db.refresh(analysis)
 
         try:
             await get_elasticsearch().index(
                 index=settings.elasticsearch_analyses_index,
+                id=str(analysis.id),
                 document={
                     "delivery_man_id": delivery_man_id,
-                    "created_at": datetime.now(timezone.utc).isoformat(),
+                    "created_at": analysis.created_at.isoformat(),
                     "period_start": movement.started_at.isoformat(),
                     "period_end": movement.ended_at.isoformat(),
                     "route": route,
@@ -182,4 +196,5 @@ class TrackingService:
             "route": route,
             "anomalies": anomalies,
             "insights": insights,
+            "analysis_id": str(analysis.id),
         }
