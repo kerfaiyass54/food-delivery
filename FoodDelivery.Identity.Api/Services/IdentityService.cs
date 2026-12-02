@@ -41,12 +41,11 @@ public sealed class IdentityService : IIdentityService
         await EnsureDatabaseAsync(ct);
         var old = await keycloak.GetUserAsync(id,ct);
         var roles = await keycloak.GetRolesAsync(id, ct);
-        var attributes = r.ClientId is null && r.OwnerId is null && r.ChefId is null && r.DeliveryManId is null && r.RestaurantId is null
-            ? old.Attributes
-            : BuildAttributes(r.ClientId, r.OwnerId, r.ChefId, r.DeliveryManId, r.RestaurantId);
-        ValidateRoleBindings(roles, r.ClientId ?? ReadAttribute(old.Attributes, "client_id"),
-            r.OwnerId ?? ReadAttribute(old.Attributes, "owner_id"), r.ChefId ?? ReadAttribute(old.Attributes, "chef_id"),
-            r.DeliveryManId ?? ReadAttribute(old.Attributes, "delivery_man_id"));
+        var attributes = new Dictionary<string, string[]>(old.Attributes ?? new Dictionary<string, string[]>(), StringComparer.Ordinal);
+        foreach (var attribute in BuildAttributes(r.ClientId, r.OwnerId, r.ChefId, r.DeliveryManId, r.RestaurantId))
+            attributes[attribute.Key] = attribute.Value;
+        ValidateRoleBindings(roles, ReadAttribute(attributes, "client_id"), ReadAttribute(attributes, "owner_id"),
+            ReadAttribute(attributes, "chef_id"), ReadAttribute(attributes, "delivery_man_id"));
         var updated = old with { Email=r.Email, FirstName=r.FirstName, LastName=r.LastName, Enabled=r.Enabled, Attributes=attributes };
         await keycloak.UpdateUserAsync(updated,ct);
         try {
