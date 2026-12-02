@@ -50,10 +50,25 @@
         @if (orders().length) {
           <div class="activity-list">
             @for (order of orders(); track order.id) {
-              <article class="activity-row">
+              <article class="activity-row order-tracking-card">
                 <div class="activity-icon"><i class="bi bi-bag-heart"></i></div>
-                <div class="activity-main"><div class="activity-title"><b>Order #{{ order.id }}</b><span [class]="'activity-status ' + statusClass(order.status)"><i></i>{{ order.status }}</span></div><p>{{ order.products.length }} item(s) · Chef {{ order.chefId }} · requested for {{ order.time.slice(0, 5) }}</p><small>{{ order.date | date: 'MMM d, y · h:mm a' }}</small><div class="order-items">@for (item of order.products; track item.productId) { <span>{{ item.quantity }} × {{ item.productName }}</span> }</div></div>
-                @if (isPending(order)) { <button class="cancel-button" type="button" [disabled]="cancellingId() === order.id" (click)="cancel(order)">{{ cancellingId() === order.id ? 'Cancelling…' : 'Cancel order' }}</button> }
+                <div class="activity-main">
+                  <div class="activity-title"><b>Command #{{ order.id }}</b><span [class]="'activity-status ' + statusClass(order.status)"><i></i>{{ order.status }}</span></div>
+                  <p>{{ order.products.length }} item(s) · Chef #{{ order.chefId }} · requested for {{ order.time.slice(0, 5) }}</p>
+                  <small>Placed {{ order.date | date: 'MMM d, y · h:mm a' }}</small>
+                  @if (order.status.toLowerCase() !== 'cancelled') {
+                    <div class="order-progress" [class.progress-launched]="order.status.toLowerCase() === 'launched'" aria-label="Command progress">
+                      <div class="progress-step complete"><span><i class="bi bi-check-lg"></i></span><b>Received</b><small>Command placed</small></div>
+                      <div class="progress-track"><i></i></div>
+                      <div class="progress-step" [class.complete]="order.status.toLowerCase() === 'launched'" [class.current]="order.status.toLowerCase() === 'pending'"><span><i [class]="order.status.toLowerCase() === 'launched' ? 'bi bi-check-lg' : 'bi bi-fire'"></i></span><b>In kitchen</b><small>{{ order.status.toLowerCase() === 'launched' ? 'Chef started preparing' : 'Waiting for chef' }}</small></div>
+                    </div>
+                  } @else {
+                    <div class="order-cancelled"><i class="bi bi-x-circle"></i> This command was cancelled.</div>
+                  }
+                  <div class="order-items">@for (item of order.products; track item.productId) { <span>{{ item.quantity }} × {{ item.productName }}</span> }</div>
+                  <div class="order-total"><span>Command total</span><strong>{{ order.totalPrice | number: '1.2-2' }}</strong></div>
+                </div>
+                @if (isPending(order)) { <button class="cancel-button" type="button" [disabled]="cancellingId() === order.id" (click)="cancel(order)">{{ cancellingId() === order.id ? 'Cancelling…' : 'Cancel command' }}</button> }
               </article>
             }
           </div>
