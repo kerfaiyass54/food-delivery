@@ -1,11 +1,13 @@
 import hmac
 from datetime import datetime, timezone
+from functools import lru_cache
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
 from chef_recommendations.api.dependencies import (
     get_catalogue_cache,
     get_product_recommender,
+    get_product_content_model,
     get_repository,
 )
 from chef_recommendations.application.recommend_recipes import RecommendRecipes
@@ -14,6 +16,11 @@ from chef_recommendations.infrastructure.datasets.foodcom import load_foodcom_re
 from chef_recommendations.infrastructure.ml.foodcom_model import FoodComRecipeModel
 
 router = APIRouter()
+
+
+@lru_cache(maxsize=4)
+def _load_foodcom_model(artifact_path: str, modified_ns: int) -> FoodComRecipeModel:
+    return FoodComRecipeModel.load(__import__("pathlib").Path(artifact_path))
 
 
 def require_admin(x_admin_api_key: str | None = Header(default=None)) -> None:
@@ -48,7 +55,12 @@ def chef_suggestions(
     if chef is None:
         raise HTTPException(status_code=404, detail="Chef not found")
     candidates = get_catalogue_cache().list_candidates()
-    recommendations = get_product_recommender().execute(chef, candidates, limit)
+    content_model = get_product_content_model()
+    content_model.fit_if_changed(candidates)
+    similarities = content_model.similarities(chef.speciality)
+    recommendations = get_product_recommender().execute(
+        chef, candidates, limit, similarities=similarities
+    )
     return {
         "chef_id": chef_id,
         "chef_speciality": chef.speciality,
@@ -80,6 +92,7 @@ def train_foodcom_model() -> dict:
         count = model.fit(recipes)
         settings.model_dir.mkdir(parents=True, exist_ok=True)
         model.save(settings.model_dir / "foodcom-recipes.joblib")
+    _load_foodcom_model.cache_clear()
     except FileNotFoundError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {
@@ -106,7 +119,7 @@ def chef_recipe_inspiration(
             status_code=503,
             detail="Food.com model is not trained. Download the dataset and call the admin training endpoint.",
         )
-    model = FoodComRecipeModel.load(artifact)
+    model = _load_foodcom_model(str(artifact), artifact.stat().st_mtime_ns)
     return {
         "chef_id": chef_id,
         "chef_speciality": chef.speciality,
