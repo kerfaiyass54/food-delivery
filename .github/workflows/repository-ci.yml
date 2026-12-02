@@ -1,0 +1,462 @@
+name: Repository CI Pipeline
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.11"
+  DOTNET_VERSION: "6.0.x"
+  NODE_VERSION: "22"
+
+jobs:
+  postgres-validation:
+    name: Validate PostgreSQL schema and SQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Create application database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE USER fooddelivery WITH PASSWORD 'fooddelivery';"
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE fooddelivery OWNER fooddelivery;"
+      - name: Validate schema, seed data, indexes and constraints
+        working-directory: food-database
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: fooddelivery
+          PGPASSWORD: fooddelivery
+          FOODDELIVERY_DB_USER: fooddelivery
+          FOODDELIVERY_DB_NAME: fooddelivery
+        run: sh scripts/initialize.sh
+
+  mongodb-validation:
+    name: Validate MongoDB commands
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Validate MongoDB connectivity, indexes and CRUD
+        run: |
+          docker exec "$(docker ps -q --filter ancestor=mongo:8 | head -n 1)" mongosh "mongodb://localhost:27017/food_delivery_ci" --quiet --eval '
+            const result = db.runCommand({ ping: 1 });
+            if (result.ok !== 1) quit(1);
+            db.ci_validation.createIndex({ reference: 1 }, { unique: true });
+            db.ci_validation.updateOne(
+              { reference: "pipeline-smoke-test" },
+              { $set: { status: "validated" } },
+              { upsert: true }
+            );
+            if (db.ci_validation.findOne({ reference: "pipeline-smoke-test" }).status !== "validated") quit(1);
+            db.ci_validation.drop();
+            print("MongoDB command validation passed");
+          '
+
+  elasticsearch-validation:
+    name: Validate Elasticsearch commands
+    runs-on: ubuntu-latest
+    services:
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:8.17.2
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: "false"
+          ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd "curl -fsS http://localhost:9200/_cluster/health"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 20
+    steps:
+      - name: Validate Elasticsearch index and query DSL
+        run: |
+          curl --fail --silent --show-error http://localhost:9200/
+          curl --fail --silent --show-error -X PUT http://localhost:9200/ci-validation \
+            -H 'Content-Type: application/json' \
+            -d '{"mappings":{"properties":{"reference":{"type":"keyword"},"status":{"type":"keyword"}}}}'
+          curl --fail --silent --show-error -X POST 'http://localhost:9200/ci-validation/_validate/query?explain=true' \
+            -H 'Content-Type: application/json' \
+            -d '{"query":{"bool":{"filter":[{"term":{"status":"validated"}}]}}}'
+          curl --fail --silent --show-error -X DELETE http://localhost:9200/ci-validation
+
+  dotnet-build:
+    name: Build .NET - ${{ matrix.service }}
+    needs: [postgres-validation, mongodb-validation, elasticsearch-validation]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: FoodDelivery API
+            project: FoodDelivery.Api/FoodDelivery.Api.csproj
+          - service: Identity API
+            project: FoodDelivery.Identity.Api/FoodDelivery.Identity.Api.csproj
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Restore
+        run: dotnet restore "${{ matrix.project }}"
+      - name: Build
+        run: dotnet build "${{ matrix.project }}" --configuration Release --no-restore
+
+  ai-build:
+    name: Build AI service - ${{ matrix.service }}
+    needs: dotnet-build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: command-descriptions
+            path: food-ai/command-descriptions
+            dependency-file: pyproject.toml
+          - service: event-recommendation
+            path: food-ai/event-recommendation
+            dependency-file: pyproject.toml
+          - service: meal-planner
+            path: food-ai/meal-planner
+            dependency-file: pyproject.toml
+          - service: owner-meal-recommendation
+            path: food-ai/owner-meal-recommendation
+            dependency-file: pyproject.toml
+          - service: chef-recommendations
+            path: food-ml/chef-recommendations
+            dependency-file: pyproject.toml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ${{ matrix.path }}/${{ matrix.dependency-file }}
+      - name: Install service
+        working-directory: ${{ matrix.path }}
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            python -m pip install -r requirements.txt
+          else
+            python -m pip install .
+          fi
+      - name: Compile service
+        working-directory: ${{ matrix.path }}
+        run: python -m compileall -q src
+
+  analysis-build:
+    name: Build analytics service - ${{ matrix.service }}
+    needs: ai-build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: food-intelligence
+            path: food-analysis/food-intelligence
+            dependency-file: pyproject.toml
+          - service: restaurant-analysis
+            path: food-analysis/restaurant-analysis
+            dependency-file: pyproject.toml
+          - service: delivery-movement-analytics
+            path: delivery-movement-analytics
+            dependency-file: requirements.txt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ${{ matrix.path }}/${{ matrix.dependency-file }}
+      - name: Install service
+        working-directory: ${{ matrix.path }}
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            python -m pip install -r requirements.txt
+          else
+            python -m pip install .
+          fi
+      - name: Compile service
+        working-directory: ${{ matrix.path }}
+        run: python -m compileall -q .
+
+  dotnet-tests:
+    name: Test .NET - ${{ matrix.service }}
+    needs: analysis-build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: FoodDelivery API
+            project: FoodDelivery.Api/FoodDelivery.Api.csproj
+          - service: Identity API
+            project: FoodDelivery.Identity.Api/FoodDelivery.Identity.Api.csproj
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - run: dotnet test "${{ matrix.project }}" --configuration Release
+
+  ai-tests:
+    name: Test AI service - ${{ matrix.service }}
+    needs: dotnet-tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: command-descriptions
+            path: food-ai/command-descriptions
+            dependency-file: pyproject.toml
+          - service: event-recommendation
+            path: food-ai/event-recommendation
+            dependency-file: pyproject.toml
+          - service: meal-planner
+            path: food-ai/meal-planner
+            dependency-file: pyproject.toml
+          - service: owner-meal-recommendation
+            path: food-ai/owner-meal-recommendation
+            dependency-file: pyproject.toml
+          - service: chef-recommendations
+            path: food-ml/chef-recommendations
+            dependency-file: pyproject.toml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ${{ matrix.path }}/${{ matrix.dependency-file }}
+      - name: Install test dependencies
+        working-directory: ${{ matrix.path }}
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            python -m pip install -r requirements.txt
+          else
+            python -m pip install -e ".[test]"
+          fi
+      - name: Run tests
+        working-directory: ${{ matrix.path }}
+        run: |
+          if [ -d tests ] && find tests -type f -name "test_*.py" | grep -q .; then
+            python -m pytest -q
+          else
+            echo "No tests defined for this service yet."
+          fi
+
+  analysis-tests:
+    name: Test analytics service - ${{ matrix.service }}
+    needs: ai-tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: food-intelligence
+            path: food-analysis/food-intelligence
+            dependency-file: pyproject.toml
+          - service: restaurant-analysis
+            path: food-analysis/restaurant-analysis
+            dependency-file: pyproject.toml
+          - service: delivery-movement-analytics
+            path: delivery-movement-analytics
+            dependency-file: requirements.txt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ${{ matrix.path }}/${{ matrix.dependency-file }}
+      - name: Install test dependencies
+        working-directory: ${{ matrix.path }}
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            python -m pip install -r requirements.txt
+          else
+            python -m pip install -e ".[test]"
+          fi
+      - name: Run tests
+        working-directory: ${{ matrix.path }}
+        run: |
+          if [ -d tests ] && find tests -type f -name "test_*.py" | grep -q .; then
+            python -m pytest -q
+          else
+            echo "No tests defined for this service yet."
+          fi
+
+  security-dotnet:
+    name: Security validation - .NET
+    needs: analysis-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Check vulnerable NuGet dependencies
+        run: |
+          dotnet list FoodDelivery.Api/FoodDelivery.Api.csproj package --vulnerable --include-transitive
+          dotnet list FoodDelivery.Identity.Api/FoodDelivery.Identity.Api.csproj package --vulnerable --include-transitive
+
+  security-python:
+    name: Security validation - Python ${{ matrix.service }}
+    needs: analysis-tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: command-descriptions
+            path: food-ai/command-descriptions
+          - service: event-recommendation
+            path: food-ai/event-recommendation
+          - service: meal-planner
+            path: food-ai/meal-planner
+          - service: owner-meal-recommendation
+            path: food-ai/owner-meal-recommendation
+          - service: chef-recommendations
+            path: food-ml/chef-recommendations
+          - service: food-intelligence
+            path: food-analysis/food-intelligence
+          - service: restaurant-analysis
+            path: food-analysis/restaurant-analysis
+          - service: delivery-movement-analytics
+            path: delivery-movement-analytics
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install project and audit tool
+        working-directory: ${{ matrix.path }}
+        run: |
+          python -m pip install --upgrade pip pip-audit
+          if [ -f requirements.txt ]; then
+            python -m pip install -r requirements.txt
+          else
+            python -m pip install .
+          fi
+      - name: Audit installed dependencies
+        run: pip-audit --local
+
+  security-frontend:
+    name: Security validation - Angular
+    needs: analysis-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install frontend dependencies
+        working-directory: food-ui
+        run: npm install --no-audit --no-fund
+      - name: Audit production dependencies
+        working-directory: food-ui
+        run: npm audit --omit=dev
+
+  quality-dotnet:
+    name: Quality check - .NET
+    needs: [security-dotnet, security-python, security-frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Verify .NET formatting
+        run: |
+          dotnet format whitespace FoodDelivery.Api/FoodDelivery.Api.csproj --verify-no-changes
+          dotnet format whitespace FoodDelivery.Identity.Api/FoodDelivery.Identity.Api.csproj --verify-no-changes
+
+  quality-python:
+    name: Quality check - Python ${{ matrix.service }}
+    needs: [security-dotnet, security-python, security-frontend]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: command-descriptions
+            path: food-ai/command-descriptions
+          - service: event-recommendation
+            path: food-ai/event-recommendation
+          - service: meal-planner
+            path: food-ai/meal-planner
+          - service: owner-meal-recommendation
+            path: food-ai/owner-meal-recommendation
+          - service: chef-recommendations
+            path: food-ml/chef-recommendations
+          - service: food-intelligence
+            path: food-analysis/food-intelligence
+          - service: restaurant-analysis
+            path: food-analysis/restaurant-analysis
+          - service: delivery-movement-analytics
+            path: delivery-movement-analytics
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install Ruff
+        run: python -m pip install ruff
+      - name: Run critical static analysis
+        working-directory: ${{ matrix.path }}
+        run: ruff check --select E9,F63,F7,F82 .
+
+  quality-frontend:
+    name: Quality check - Angular
+    needs: [security-dotnet, security-python, security-frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install frontend dependencies
+        working-directory: food-ui
+        run: npm install --no-audit --no-fund
+      - name: Verify TypeScript and template compilation
+        working-directory: food-ui
+        run: npm run build
