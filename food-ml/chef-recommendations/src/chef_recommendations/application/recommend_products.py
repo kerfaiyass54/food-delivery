@@ -18,7 +18,8 @@ class RecommendProducts:
         if similarities is not None and len(similarities) != len(candidates):
             raise ValueError("similarity scores must align with the candidate catalogue")
 
-        max_demand = max((item.observed_demand for item in candidates), default=0)
+        eligible = [item for item in candidates if item.chef_id != chef.chef_id]
+        max_demand = max((item.observed_demand for item in eligible), default=0)
         ranked: list[Recommendation] = []
         for index, item in enumerate(candidates):
             if item.chef_id == chef.chef_id:
