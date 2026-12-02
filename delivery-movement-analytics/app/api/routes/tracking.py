@@ -1,6 +1,7 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from app.core.security import require_resource_owner, require_role
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
@@ -19,8 +20,11 @@ def _raise_tracking_error(error: TrackingError) -> None:
 async def start_tracking(
     delivery_man_id: int,
     payload: StartSessionRequest,
+    request: Request,
     db: AsyncSession = Depends(get_session),
 ):
+    require_role(request, "delivery-man")
+    require_resource_owner(request, "delivery_man_id", delivery_man_id)
     try:
         movement = await service.start(db, delivery_man_id, payload.delivery_id)
         return {
@@ -38,8 +42,11 @@ async def record_point(
     delivery_man_id: int,
     session_id: UUID,
     payload: LocationPointRequest,
+    request: Request,
     db: AsyncSession = Depends(get_session),
 ):
+    require_role(request, "delivery-man")
+    require_resource_owner(request, "delivery_man_id", delivery_man_id)
     try:
         return await service.record_point(db, delivery_man_id, session_id, payload)
     except TrackingError as error:
@@ -50,8 +57,11 @@ async def record_point(
 async def stop_tracking(
     delivery_man_id: int,
     session_id: UUID,
+    request: Request,
     db: AsyncSession = Depends(get_session),
 ):
+    require_role(request, "delivery-man")
+    require_resource_owner(request, "delivery_man_id", delivery_man_id)
     try:
         return await service.stop(db, delivery_man_id, session_id)
     except TrackingError as error:
