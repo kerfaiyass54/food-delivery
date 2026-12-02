@@ -25,7 +25,7 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
   readonly analysis = signal<MovementAnalysis | null>(null);
   readonly liveCoordinates = signal<[number, number][]>([]);
   readonly selectedDeliveryId = signal<number | null>(null);
-  readonly selectedDays = signal<7 | 30 | 90>(30);
+  readonly selectedDays = signal<7 | 30>(30);
   readonly loading = signal(true);
   readonly analysing = signal(false);
   readonly starting = signal(false);
@@ -206,7 +206,7 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
 
   selectDays(value: string): void {
     const days = Number(value);
-    if (days === 7 || days === 30 || days === 90) this.selectedDays.set(days);
+    if (days === 7 || days === 30) this.selectedDays.set(days);
   }
 
   sessionBarWidth(distance: number): number {
