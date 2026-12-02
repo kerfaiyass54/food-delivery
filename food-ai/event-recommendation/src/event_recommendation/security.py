@@ -24,8 +24,9 @@ def _jwks_client(url: str) -> PyJWKClient:
 
 class KeycloakAuthMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        path = request.url.path
-        if request.method == "OPTIONS" or path in {"/health", "/health/live", "/health/ready", "/openapi.json", "/docs", "/redoc"}:
+        path = request.url.path.rstrip("/")
+        public_suffixes = ("/health", "/health/live", "/health/ready", "/openapi.json", "/docs", "/redoc")
+        if request.method == "OPTIONS" or any(path.endswith(suffix) for suffix in public_suffixes):
             return await call_next(request)
 
         issuer = os.getenv("KEYCLOAK_ISSUER", "").rstrip("/")
