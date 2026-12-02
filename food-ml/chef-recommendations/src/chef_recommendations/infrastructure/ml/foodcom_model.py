@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import Any
 
+import joblib
+import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -21,6 +23,7 @@ class FoodComRecipeModel:
             max_df=0.98,
             sublinear_tf=True,
             stop_words="english",
+            dtype=np.float32,
         )
         documents = [
             " ".join(
@@ -32,7 +35,7 @@ class FoodComRecipeModel:
         if not documents:
             self._recipes, self._vectorizer, self._matrix = [], None, None
             return 0
-        matrix = vectorizer.fit_transform(documents)
+        matrix = vectorizer.fit_transform(documents).tocsr()
         self._recipes = recipes
         self._vectorizer = vectorizer
         self._matrix = matrix
@@ -43,8 +46,6 @@ class FoodComRecipeModel:
             return []
         query_vector = self._vectorizer.transform([query])
         scores = cosine_similarity(query_vector, self._matrix).ravel()
-        # Argpartition avoids sorting the complete recipe catalogue.
-        import numpy as np
         count = min(limit, scores.size)
         if count == 0:
             return []
@@ -63,3 +64,22 @@ class FoodComRecipeModel:
             for idx in indices
             if scores[idx] > 0
         ]
+
+    def save(self, path: Path) -> None:
+        if self._vectorizer is None or self._matrix is None:
+            raise RuntimeError("Cannot persist an untrained Food.com model")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(
+            {"recipes": self._recipes, "vectorizer": self._vectorizer, "matrix": self._matrix},
+            path,
+            compress=3,
+        )
+
+    @classmethod
+    def load(cls, path: Path) -> "FoodComRecipeModel":
+        payload = joblib.load(path)
+        model = cls()
+        model._recipes = payload["recipes"]
+        model._vectorizer = payload["vectorizer"]
+        model._matrix = payload["matrix"]
+        return model
