@@ -38,8 +38,8 @@ public sealed class AgentKafkaBridgeService : BackgroundService
             BootstrapServers = bootstrapServers,
             GroupId = _configuration["Kafka:GroupId"] ?? "food-delivery-agent-bridge",
             ClientId = "food-delivery-agent-bridge",
-            AutoOffsetReset = AutoOffsetReset.Latest,
-            EnableAutoCommit = true
+            AutoOffsetReset = AutoOffsetReset.Earliest,
+            EnableAutoCommit = false
         };
 
         using var consumer = new ConsumerBuilder<Ignore, string>(consumerConfig).Build();
@@ -101,6 +101,7 @@ public sealed class AgentKafkaBridgeService : BackgroundService
                     status = "success",
                     data
                 }, stoppingToken);
+                CommitQuietly(consumer, message);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -119,6 +120,7 @@ public sealed class AgentKafkaBridgeService : BackgroundService
                             status = "error",
                             error = "The FoodDelivery service could not process this agent request."
                         }, stoppingToken);
+                        CommitQuietly(consumer, message);
                     }
                 }
                 catch (Exception replyException)
@@ -218,6 +220,12 @@ public sealed class AgentKafkaBridgeService : BackgroundService
             estimatedTotal = client.Budget - remainingBudget,
             remainingBudget
         };
+    }
+
+    private void CommitQuietly(IConsumer<Ignore, string> consumer, ConsumeResult<Ignore, string> message)
+    {
+        try { consumer.Commit(message); }
+        catch (KafkaException exception) { _logger.LogWarning(exception, "Kafka offset commit failed; the request may be replayed."); }
     }
 
     private static string RequiredString(JsonElement element, string propertyName)
