@@ -20,7 +20,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Database connection string is missing. Set ConnectionStrings__FoodDelivery or user secrets.");
 }
 
-builder.Services.AddKeycloakAuthentication(builder.Configuration);
+builder.Services.AddKeycloakAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddControllers().AddJsonOptions(options =>
