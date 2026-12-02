@@ -242,6 +242,8 @@ namespace FoodDelivery.Api.Migrations
 
                     b.HasIndex("ChefId");
 
+                    b.HasIndex("ChefId", "Date");
+
                     b.HasIndex("ClientId");
 
                     b.ToTable("Orders");

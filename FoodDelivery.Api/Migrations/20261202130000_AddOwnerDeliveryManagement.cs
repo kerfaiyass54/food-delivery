@@ -28,6 +28,7 @@ public sealed class AddOwnerDeliveryManagement : Migration
    t.ForeignKey("FK_Deliveries_DeliveryMen_DeliveryManId",x=>x.DeliveryManId,"DeliveryMen","Id",onDelete:ReferentialAction.Restrict);
   });
   m.CreateIndex("IX_DeliveryMen_Name","DeliveryMen","Name");
+  m.CreateIndex("IX_Orders_ChefId_Date","Orders",new[] {"ChefId","Date"});
   m.CreateIndex("IX_Deliveries_DeliveryManId","Deliveries","DeliveryManId");
   m.CreateIndex("IX_Deliveries_OrderId","Deliveries","OrderId",unique:true);
   m.CreateIndex("IX_Deliveries_Status","Deliveries","Status");
