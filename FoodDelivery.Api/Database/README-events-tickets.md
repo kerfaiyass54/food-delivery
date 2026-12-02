@@ -1,78 +1,57 @@
 # Restaurant Events and Tickets
 
-This feature adds event management to the existing FoodDelivery API persistence model. It does not add authentication or event HTTP endpoints yet.
+## Domain
 
-## Domain relationships
+- A restaurant organizes many events; every event belongs to one restaurant.
+- An event has many ticket purchase records.
+- A ticket belongs to one event and one client participant.
+- The database enforces at most one ticket per client per event.
+- Ticket price is stored on the event as the current advertised price and copied onto the ticket at purchase time, preserving the historical purchase price.
+- Event status is `Scheduled`, `Delayed`, or `Cancelled`.
+- Event sales are capped at the restaurant's configured capacity. This uses the existing Restaurant.Capacity field; no separate event-capacity field exists.
 
-- A `Restaurant` organizes zero or more `Event` records.
-- Each `Event` belongs to exactly one `Restaurant`.
-- An `Event` has zero or more `Ticket` purchase records.
-- Each `Ticket` belongs to exactly one `Event` and one `Client`.
-- `Client` is the participant entity already used by the application.
-- A client may buy at most one ticket for a given event. Different clients can each buy a ticket for the same event.
+## Database
 
-The ticket is the individual purchase record, not a reusable ticket category. Therefore a sold-out/capacity or ticket-type model can be added separately if required later.
+The original `20261202180000_AddRestaurantEventsAndTickets` migration creates Events and Tickets with their foreign keys and indexes. The `20261202190000_AddEventLifecycleAndTicketPricing` migration adds event status, cancellation reason and ticket price.
 
-## Tables
-
-### Events
-
-| Column | Type | Notes |
-|---|---|---|
-| Id | integer | Primary key, identity |
-| Name | varchar(150) | Required |
-| Date | date | Event calendar date |
-| Hour | time | Local event start time |
-| Theme | varchar(100) | Required |
-| Description | varchar(2000) | Required |
-| RestaurantId | integer | Required FK to Restaurants |
-
-Indexes:
-- `IX_Events_RestaurantId_Date` supports a restaurant's event calendar.
-- `IX_Events_Date` supports date-based event discovery.
-
-### Tickets
-
-| Column | Type | Notes |
-|---|---|---|
-| Id | integer | Primary key, identity |
-| DateBuy | timestamptz | Defaults to database current timestamp |
-| Price | numeric(18,2) | Must be greater than zero |
-| EventId | integer | Required FK to Events |
-| ClientId | integer | Required FK to Clients; client is the participant |
-
-Indexes:
-- `IX_Tickets_ClientId` supports a participant's ticket history.
-- Unique `IX_Tickets_EventId_ClientId` enforces at most one ticket per client per event. Its EventId prefix also supports event ticket lookup.
-
-Foreign keys use RESTRICT so historical ticket purchases cannot be silently removed by deleting their event, restaurant, or client.
-
-## Apply the migration (PowerShell)
-
-From the repository root:
+Apply migrations from the repository root:
 
 ```powershell
 dotnet ef database update --project FoodDelivery.Api --startup-project FoodDelivery.Api
 ```
 
-If the EF CLI is not installed:
+The API registers JSON converters for .NET 6 DateOnly and TimeOnly values. Dates use `yyyy-MM-dd`; times use `HH:mm:ss` in API responses and accept `HH:mm` or `HH:mm:ss` requests.
 
-```powershell
-dotnet tool install --global dotnet-ef --version 6.0.36
-```
+## API
 
-## Insert sample rows
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/events` | Browse events |
+| GET | `/api/events/{eventId}` | Read event details |
+| GET | `/api/owners/{ownerId}/events` | List events for the owner's restaurant |
+| POST | `/api/owners/{ownerId}/events` | Create event |
+| PUT | `/api/owners/{ownerId}/events/{eventId}` | Update event details and advertised ticket price |
+| POST | `/api/owners/{ownerId}/events/{eventId}/delay` | Reschedule event and mark it Delayed |
+| POST | `/api/owners/{ownerId}/events/{eventId}/cancel` | Cancel event; preserve tickets |
+| GET | `/api/owners/{ownerId}/events/{eventId}/tickets` | View ticket holders |
+| POST | `/api/clients/{clientId}/events/{eventId}/tickets` | Purchase one ticket |
+| GET | `/api/clients/{clientId}/tickets` | View client's event tickets |
 
-After applying the migration, execute `FoodDelivery.Api/Database/seed-events-tickets.sql` against the FoodDelivery PostgreSQL database. The script selects the first existing restaurant and client instead of assuming their IDs. If either table is empty, it inserts no rows. It is safe to run more than once.
+## Business rules
 
-Example using psql:
+- An event must be scheduled for today or a future date.
+- Only the restaurant associated with the supplied owner ID can manage its events.
+- Cancelled events cannot be edited, rescheduled or purchased.
+- A client cannot purchase twice for the same event.
+- Ticket purchase uses a serializable database transaction and the unique EventId/ClientId index to guard concurrent duplicate purchases.
+- Ticket purchase is rejected when the number of tickets sold reaches the restaurant capacity.
+- Cancelling an event does not delete tickets or issue refunds.
+- Payment processing, participant notifications and refund handling are not integrated by this feature.
 
-```powershell
-psql "$env:FOODDELIVERY_DATABASE_URL" -f FoodDelivery.Api/Database/seed-events-tickets.sql
-```
+## Current demo identity model
 
-The sample event is dated 15 January 2027 at 18:00 and the sample ticket price is 25.00. Change those values in the seed script if needed.
+The application currently passes owner/client IDs through its existing app configuration and route conventions. These endpoints follow that established project pattern; they do not introduce authenticated identity or authorization. Before production, derive owner/client identity from authenticated claims and apply authorization policies instead of trusting IDs supplied in URLs.
 
-## Scope
+## Sample rows
 
-This branch adds entities, EF Core relationships, database migration, indexes, model snapshot and sample seed SQL only. It intentionally does not add controllers, services, Angular screens, payment processing, ticket capacity, or authentication.
+Run `FoodDelivery.Api/Database/seed-events-tickets.sql` after applying migrations. It selects an existing restaurant and client, and can be safely re-run.
