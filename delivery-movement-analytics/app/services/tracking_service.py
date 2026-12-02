@@ -33,8 +33,8 @@ class TrackingService:
         delivery = await self.commands.get_assigned_delivery(db, delivery_man_id, delivery_id)
         if delivery is None:
             raise TrackingError("This delivery is not assigned to your profile.", 404)
-        if str(delivery["delivery_status"]).lower() != "pending":
-            raise TrackingError("Tracking can only start for a pending delivery.", 409)
+        if str(delivery["delivery_status"]).lower() != "pending" or str(delivery["order_status"]).lower() == "cancelled":
+            raise TrackingError("Tracking can only start for a pending delivery linked to an active command.", 409)
 
         active = await db.scalar(select(MovementSession).where(
             MovementSession.delivery_man_id == delivery_man_id,
