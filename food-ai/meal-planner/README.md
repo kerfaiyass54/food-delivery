@@ -26,13 +26,13 @@ Set DATABASE_URL to a read-only PostgreSQL connection.
 }
 ```
 
-POST the JSON to /api/v1/meal-plans/preview. If budget_limit is omitted, supply client_id and the service reads Client.Budget. The response is a preview only; it never creates orders.
+POST the JSON to /api/v1/meal-plans/preview. The caller supplies the budget limit; this version does not read a client profile or access Client.Weight. The response is a preview only; it never creates orders.
 
 ## Agent responsibilities
 
 1. Restaurant/menu agent: reads products, chef/restaurant relationships, stock, price, restaurant status, opening times, operating days, and off days.
 2. Food guidance agent: applies the client's explicit text preferences and reports data limitations. It does not infer a diet, medical condition, calorie target, or weight goal.
-3. Budget agent: selects in-stock menu items that fit the supplied/client budget and avoids repeating the same product in the preview.
+3. Budget agent: selects in-stock menu items that fit the supplied budget and avoids repeating the same product in the preview.
 
 ## Important schema and safety limits
 
@@ -40,6 +40,6 @@ POST the JSON to /api/v1/meal-plans/preview. If budget_limit is omitted, supply 
 - Product currently has no verified nutrition facts, ingredients, allergens, or serving size. The planner therefore cannot certify nutrition balance or allergen suitability; users must confirm ingredient/allergen details with the restaurant.
 - A restaurant must have Status=Open and the target weekday in its operating-day list, with off days taking precedence. If requested_time is provided, opening hours are checked too.
 - Product prices and stock are live catalogue values; a preview is not a reservation or stock guarantee.
-- The client's Budget is used only as the plan's spending cap. The API does not expose client profile details.
+- The supplied budget is used only as the preview spending cap. The API does not expose client profile details.
 
 For production, add authenticated client ownership checks, a short-lived menu cache, structured preference fields, consent controls, plan persistence, and an explicit confirmation flow before any order is created.
