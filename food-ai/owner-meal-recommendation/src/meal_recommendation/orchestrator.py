@@ -34,6 +34,8 @@ class MealRecommendationOrchestrator:
             "clientId": request.client_id,
             "requestedDate": request.requested_date.isoformat(),
             "startTime": request.start_time.isoformat(),
+            "scheduleStart": request.schedule_start.isoformat(),
+            "scheduleEnd": request.schedule_end.isoformat(),
             "durationMinutes": request.duration_minutes,
             "peopleCount": request.people_count,
             "preferences": request.preferences,
