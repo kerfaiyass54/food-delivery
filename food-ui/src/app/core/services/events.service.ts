@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ApiConfigService } from '../api-config.service';
-import { EventDto, EventRequest, EventTicketDto } from '../../../shared/models/event.model';
+import { ApiConfigService } from './api-config.service';
+import { EventDto, EventRequest, EventTicketDto } from '../../shared/models/event.model';
 
 @Injectable({ providedIn:'root' })
 export class EventsService {
