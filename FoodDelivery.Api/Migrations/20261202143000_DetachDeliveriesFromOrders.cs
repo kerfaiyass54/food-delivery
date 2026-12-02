@@ -20,14 +20,13 @@ public sealed class DetachDeliveriesFromOrders : Migration
 
         // Preserve ownership for legacy deliveries where the former order can be traced
         // through its chef to a restaurant. The new model does not retain an order reference.
-        migrationBuilder.Sql("""
-            UPDATE "Deliveries" AS d
-            SET "OwnerId" = r."OwnerId"
-            FROM "Orders" AS o
-            INNER JOIN "Chefs" AS c ON c."Id" = o."ChefId"
-            INNER JOIN "Restaurants" AS r ON r."Id" = c."RestaurantId"
-            WHERE d."OrderId" = o."Id";
-            """);
+        migrationBuilder.Sql(
+            "UPDATE \"Deliveries\" AS d " +
+            "SET \"OwnerId\" = r.\"OwnerId\" " +
+            "FROM \"Orders\" AS o " +
+            "INNER JOIN \"Chefs\" AS c ON c.\"Id\" = o.\"ChefId\" " +
+            "INNER JOIN \"Restaurants\" AS r ON r.\"Id\" = c.\"RestaurantId\" " +
+            "WHERE d.\"OrderId\" = o.\"Id\";");
 
         migrationBuilder.DropForeignKey(
             name: "FK_Deliveries_Orders_OrderId",
