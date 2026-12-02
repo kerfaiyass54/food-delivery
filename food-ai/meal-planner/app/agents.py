@@ -21,7 +21,7 @@ def restaurant_menu_agent(state: dict[str, Any]) -> dict[str, Any]:
 
 def food_guidance_agent(state: dict[str, Any]) -> dict[str, Any]:
     request: MealPlanRequest = state["request"]
-    menus = state["menus_by_date"]
+    menus = {day: list(items) for day, items in state["menus_by_date"].items()}
     terms = [term.casefold().strip() for term in request.preferred_terms if term.strip()]
     notes = list(state.get("notes", []))
     if terms:
@@ -56,9 +56,18 @@ def budget_agent(state: dict[str, Any]) -> dict[str, Any]:
     remaining = Decimal(budget)
     selected = []
     used_products: set[int] = set()
+    used_types: set[str] = set()
+    notes = list(state.get("notes", []))
+
     for target_date, products in sorted(state["menus_by_date"].items()):
-        # Prefer variety, then the most affordable item that fits the remaining budget.
-        candidates = sorted(products, key=lambda item: (item["product_type"], item["price"]))
+        # Prefer an unused product type, then the least expensive item that fits.
+        candidates = sorted(
+            products,
+            key=lambda item: (
+                str(item["product_type"]) in used_types,
+                Decimal(item["price"]),
+            ),
+        )
         chosen = next(
             (
                 item for item in candidates
@@ -71,6 +80,7 @@ def budget_agent(state: dict[str, Any]) -> dict[str, Any]:
         price = Decimal(chosen["price"])
         remaining -= price
         used_products.add(chosen["product_id"])
+        used_types.add(str(chosen["product_type"]))
         selected.append({
             "date": target_date,
             "product_id": chosen["product_id"],
@@ -83,8 +93,9 @@ def budget_agent(state: dict[str, Any]) -> dict[str, Any]:
             "chef_name": chosen["chef_name"],
             "reason": "In stock, available on the selected date, and within the remaining budget.",
         })
+
     if len(selected) < request.days:
-        state["notes"].append(
+        notes.append(
             f"Only {len(selected)} of {request.days} requested days could be filled within the budget "
             "and current menu availability."
         )
@@ -93,4 +104,5 @@ def budget_agent(state: dict[str, Any]) -> dict[str, Any]:
         "estimated_total": Decimal(budget) - remaining,
         "remaining_budget": remaining,
         "meals": selected,
+        "notes": notes,
     }
