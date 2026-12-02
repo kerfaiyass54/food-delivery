@@ -65,6 +65,8 @@ class KeycloakAuthMiddleware(BaseHTTPMiddleware):
 
 def require_role(request: Request, *allowed_roles: str) -> None:
     roles = set(getattr(request.state, "roles", ()))
+    if "admin" in roles:
+        return
     if not roles.intersection(allowed_roles):
         from fastapi import HTTPException
         raise HTTPException(status_code=403, detail="Insufficient role.")
