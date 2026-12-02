@@ -1,0 +1,51 @@
+name: Delivery movement analytics
+
+on:
+  pull_request:
+    paths:
+      - "delivery-movement-analytics/**"
+      - "food-ui/**"
+      - ".github/workflows/delivery-movement-analytics.yml"
+  push:
+    paths:
+      - "delivery-movement-analytics/**"
+      - ".github/workflows/delivery-movement-analytics.yml"
+
+jobs:
+  python-quality:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: delivery-movement-analytics
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: delivery-movement-analytics/requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Compile Python modules
+        run: python -m compileall -q app migrations scripts tests
+      - name: Run unit tests
+        run: python -m pytest -q
+
+  angular-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: food-ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: food-ui/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build Angular application
+        run: npm run build -- --configuration development

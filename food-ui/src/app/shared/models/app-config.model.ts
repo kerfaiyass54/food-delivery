@@ -4,4 +4,5 @@ export interface AppConfig {
   chefId?: number;
   clientId?: number;
   deliveryManId?: number;
+  analyticsBaseUrl?: string;
 }
