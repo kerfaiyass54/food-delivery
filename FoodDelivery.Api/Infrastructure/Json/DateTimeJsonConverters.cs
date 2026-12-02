@@ -1,0 +1,4 @@
+using System.Globalization;using System.Text.Json;using System.Text.Json.Serialization;
+namespace FoodDelivery.Api.Infrastructure.Json;
+public sealed class DateOnlyJsonConverter:JsonConverter<DateOnly>{public override DateOnly Read(ref Utf8JsonReader r,Type t,JsonSerializerOptions o)=>DateOnly.ParseExact(r.GetString()!,"yyyy-MM-dd",CultureInfo.InvariantCulture);public override void Write(Utf8JsonWriter w,DateOnly v,JsonSerializerOptions o)=>w.WriteStringValue(v.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture));}
+public sealed class TimeOnlyJsonConverter:JsonConverter<TimeOnly>{public override TimeOnly Read(ref Utf8JsonReader r,Type t,JsonSerializerOptions o)=>TimeOnly.Parse(r.GetString()!,CultureInfo.InvariantCulture);public override void Write(Utf8JsonWriter w,TimeOnly v,JsonSerializerOptions o)=>w.WriteStringValue(v.ToString("HH:mm:ss",CultureInfo.InvariantCulture));}
