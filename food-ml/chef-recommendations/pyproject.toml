@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chef-recommendations"
+version = "2.0.0"
+description = "Layered chef product recommendations and Food.com recipe inspiration"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1.0",
+  "uvicorn[standard]>=0.30,<1.0",
+  "psycopg[binary]>=3.2,<4.0",
+  "pydantic-settings>=2.5,<3.0",
+  "scikit-learn>=1.5,<2.0",
+  "numpy>=2.0,<3.0",
+  "joblib>=1.4,<2.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.3,<9.0", "httpx>=0.27,<1.0"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["chef_recommendations*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

@@ -1,0 +1,31 @@
+name: Chef Recommendations
+
+on:
+  push:
+    paths:
+      - "food-ml/chef-recommendations/**"
+      - ".github/workflows/chef-recommendations.yml"
+  pull_request:
+    paths:
+      - "food-ml/chef-recommendations/**"
+      - ".github/workflows/chef-recommendations.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: food-ml/chef-recommendations
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: food-ml/chef-recommendations/pyproject.toml
+      - name: Install service and test dependencies
+        run: python -m pip install -e ".[test]"
+      - name: Run unit tests
+        run: python -m pytest -q
+      - name: Compile source
+        run: python -m compileall -q src tests

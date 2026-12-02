@@ -1,0 +1,10 @@
+# Dataset files are large and have separate source/licensing terms.
+data/raw/
+data/processed/
+artifacts/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+.env
