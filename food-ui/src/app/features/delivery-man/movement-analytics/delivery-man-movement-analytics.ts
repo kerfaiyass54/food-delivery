@@ -141,7 +141,7 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
     if (now - this.lastPointSentAt < 10000) return;
     this.lastPointSentAt = now;
     this.liveCoordinates.update(points => [...points, [position.coords.longitude, position.coords.latitude]]);
-    this.locationMessage.set('GPS signal active · recording movement securely');
+    this.locationMessage.set('GPS signal active · recording movement');
     const payload = {
       latitude: position.coords.latitude,
       longitude: position.coords.longitude,
