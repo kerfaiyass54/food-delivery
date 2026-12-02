@@ -2,5 +2,6 @@
   "apiBaseUrl": "/api",
   "ownerId": 1,
   "chefId": 1,
-  "deliveryManId": 1
+  "deliveryManId": 1,
+  "analyticsBaseUrl": "http://localhost:8011/api/v1"
 }
