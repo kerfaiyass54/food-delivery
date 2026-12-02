@@ -6,7 +6,7 @@ class PostgresCandidateRepository:
         self._pool = pool
 
     async def find_for_client(self, client_id: int, budget: float, city: str) -> list[EventCandidate]:
-        # Restaurant currently has Address rather than a normalized City column.
+        # Address is the available location field in the current Restaurant entity.
         query = """
             SELECT e."Id" AS event_id, e."Name" AS event_name,
                    e."Date"::text AS event_date, e."Hour"::text AS event_hour,
@@ -18,8 +18,9 @@ class PostgresCandidateRepository:
             FROM "Events" e
             JOIN "Restaurants" r ON r."Id" = e."RestaurantId"
             LEFT JOIN "Tickets" t ON t."EventId" = e."Id"
-            WHERE e."Status" = 'Scheduled'
-              AND e."Date" >= CURRENT_DATE
+            WHERE e."Status" IN ('Scheduled', 'Delayed')
+              AND (e."Date" > CURRENT_DATE OR
+                   (e."Date" = CURRENT_DATE AND e."Hour" >= LOCALTIME))
               AND e."TicketPrice" <= $2
               AND r."Address" ILIKE '%' || $3 || '%'
               AND NOT EXISTS (
