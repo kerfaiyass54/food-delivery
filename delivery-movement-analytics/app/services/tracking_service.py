@@ -4,6 +4,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.exc import IntegrityError
 
 from app.core.config import settings
 from app.core.elasticsearch import get_elasticsearch
@@ -44,14 +45,20 @@ class TrackingService:
 
         movement = MovementSession(delivery_man_id=delivery_man_id, delivery_id=delivery_id)
         db.add(movement)
-        await db.commit()
+        try:
+            await db.commit()
+        except IntegrityError as error:
+            await db.rollback()
+            raise TrackingError("Another tracking session was started. Stop it before trying again.", 409) from error
         await db.refresh(movement)
         return movement
 
     async def record_point(
         self, db: AsyncSession, delivery_man_id: int, session_id: UUID, payload: LocationPointRequest
     ) -> dict:
-        movement = await db.get(MovementSession, session_id)
+        movement = await db.scalar(
+            select(MovementSession).where(MovementSession.id == session_id).with_for_update()
+        )
         if movement is None or movement.delivery_man_id != delivery_man_id:
             raise TrackingError("Tracking session was not found for this deliveryman.", 404)
         if movement.ended_at is not None:
@@ -117,7 +124,9 @@ class TrackingService:
         return {"accepted": True, "point_id": str(point.id)}
 
     async def stop(self, db: AsyncSession, delivery_man_id: int, session_id: UUID) -> dict:
-        movement = await db.get(MovementSession, session_id)
+        movement = await db.scalar(
+            select(MovementSession).where(MovementSession.id == session_id).with_for_update()
+        )
         if movement is None or movement.delivery_man_id != delivery_man_id:
             raise TrackingError("Tracking session was not found for this deliveryman.", 404)
         if movement.ended_at is not None:
