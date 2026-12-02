@@ -18,6 +18,7 @@ export class ClientShellComponent {
     { label: 'Events', icon: 'calendar', route: '/client/events' },
     { label: 'Orders & purchases', icon: 'orders', route: '/client/orders' },
     { label: 'Your profile', icon: 'account', route: '/client/profile' },
+    { label: 'Book tickets', icon: 'ticket', route: '/client/event-tickets' },
   ];
 
   constructor() {
