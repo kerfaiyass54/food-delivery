@@ -12,12 +12,11 @@ public sealed class DeliveryManSearchService : IDeliveryManSearchService
 
     public DeliveryManSearchService(FoodDeliveryDbContext db) => _db = db;
 
-    public async Task<ServiceResult<IReadOnlyList<DeliveryManSearchDto>>> SearchAsync(
+    public async Task<ServiceResult<IReadOnlyList<DeliveryManDto>>> SearchAsync(
         int ownerId, string? search, bool availableOnly, CancellationToken ct)
     {
-        var ownsRestaurant = await _db.Restaurants.AnyAsync(x => x.OwnerId == ownerId, ct);
-        if (!ownsRestaurant)
-            return ServiceResult<IReadOnlyList<DeliveryManSearchDto>>.Missing();
+        if (!await _db.Restaurants.AnyAsync(x => x.OwnerId == ownerId, ct))
+            return ServiceResult<IReadOnlyList<DeliveryManDto>>.Missing();
 
         var query = _db.DeliveryMen.AsNoTracking().AsQueryable();
 
@@ -33,12 +32,7 @@ public sealed class DeliveryManSearchService : IDeliveryManSearchService
                 man.Deliveries.Count(delivery => delivery.Status == DeliveryStatus.Pending) < MaxActiveDeliveries);
         }
 
-        var rows = await query.OrderBy(x => x.Name).Take(50)
-            .Select(man => new DeliveryManSearchDto(
-                man.Id, man.Name, man.Speed, man.Price,
-                man.Deliveries.Count(delivery => delivery.Status == DeliveryStatus.Pending)))
-            .ToListAsync(ct);
-
-        return ServiceResult<IReadOnlyList<DeliveryManSearchDto>>.Success(rows);
+        var rows = await query.OrderBy(x => x.Name).Take(50).ToListAsync(ct);
+        return ServiceResult<IReadOnlyList<DeliveryManDto>>.Success(rows.Select(DeliveryManDto.From).ToArray());
     }
 }
