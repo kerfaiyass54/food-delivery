@@ -35,8 +35,7 @@ public sealed class RemoveChefFromOrders : Migration
             name: "ChefId",
             table: "Orders",
             type: "integer",
-            nullable: false,
-            defaultValue: 0);
+            nullable: true);
 
         migrationBuilder.CreateIndex(
             name: "IX_Orders_ChefId",
