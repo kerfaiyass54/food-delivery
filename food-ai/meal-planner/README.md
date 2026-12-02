@@ -1,64 +1,45 @@
-# Agentic Client Meal Planner
+# Agentic Meal Planner
 
-## Goal
-Generate a practical meal schedule by orchestrating three specialized agents. The system proposes meals from products currently offered by restaurants, checks opening/availability and prices, and evaluates the plan against the client's stated budget and preferences.
+LangGraph orchestrates three focused nodes: restaurant/menu availability, general food-preference guidance, and budget selection. This initial implementation is deterministic and does not require an LLM key.
 
-## Orchestration architecture
-Use a central MealPlan Orchestrator (state machine / graph workflow) that calls three bounded agents and combines their structured outputs. Agents do not call each other directly.
+## Run
 
-1. Restaurant & Menu Agent
-   - Reads Restaurant status, TimeOpen, TimeClose, OperatingDays and OffDays.
-   - Reads Chef and Product catalogue; checks Product.Stock and Price.
-   - Returns only restaurants open for the requested meal time and products with valid prices and available stock.
-   - The current schema has no restaurant-to-product relationship, location coordinates, delivery radius, or per-product serving availability. Do not assume a Product belongs to a restaurant merely because its Chef has a RestaurantId; explicitly join through Chef.RestaurantId. Do not claim delivery-time availability unless added to the domain model.
+```powershell
+cd food-ai/meal-planner
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e .
+Copy-Item .env.example .env
+uvicorn app.main:app --reload --port 8014
+```
 
-2. Nutrition & Guidance Agent
-   - Produces general, non-diagnostic meal-balance guidance from declared dietary preferences and available product metadata.
-   - Current Client.Weight is not enough to infer nutritional needs, calorie targets, BMI, or medical advice. Do not generate weight-loss prescriptions or judge a client's body. Treat weight as optional and do not use it unless a qualified, reviewed policy establishes a legitimate purpose.
-   - Current Product has no ingredients, allergens, calories, macros, or portion sizes. Until these are added and verified, return transparent limitations and general food-variety guidance rather than fabricated nutrition facts.
-   - Support allergy/intolerance exclusions only after trusted ingredient/allergen metadata is available.
+Set DATABASE_URL to a read-only PostgreSQL connection.
 
-3. Budget & Planning Agent
-   - Uses Client.Budget, city/currency context, user-selected planning period, and actual Product.Price values.
-   - Builds a schedule that respects the total stated budget and shows per-item and total costs.
-   - If prices are null, do not invent them; exclude those products or mark the plan incomplete.
-   - Explain trade-offs and provide alternatives. Never place orders automatically.
+## Preview request
 
-4. MealPlan Orchestrator
-   - Validates user request and consent.
-   - Runs restaurant/menu discovery, then nutrition guidance and budget optimization (parallel where safe).
-   - Resolves conflicts, checks all returned product/restaurant IDs against the source of truth, and returns a single plan with provenance.
-   - Persist plans only after explicit user action; the initial endpoint is preview-only.
+```json
+{
+  "start_date": "2026-12-03",
+  "days": 3,
+  "budget_limit": 45.00,
+  "preferred_terms": ["pasta", "Italian"]
+}
+```
 
-## Recommended technology
-Python 3.11+, FastAPI, Pydantic, LangGraph for explicit stateful orchestration, and typed HTTP clients to the .NET API. Use deterministic tools for opening-hours, stock, price, and budget calculations. Use an LLM only for explanation and preference interpretation; it must not invent menu items, prices, opening status, or nutrition facts.
+POST the JSON to /api/v1/meal-plans/preview. If budget_limit is omitted, supply client_id and the service reads Client.Budget. The response is a preview only; it never creates orders.
 
-## API proposal
-- `POST /api/v1/meal-plans/preview` — create a non-persisted proposed schedule.
-- `GET /api/v1/meal-plans/{plan_id}` — retrieve a saved plan (after a later opt-in persistence feature).
-- `GET /health`
+## Agent responsibilities
 
-Request should include requested dates/time windows, number of meals, budget cap, city, dietary preferences, exclusions, and optional cuisine preferences. Avoid collecting weight by default.
+1. Restaurant/menu agent: reads products, chef/restaurant relationships, stock, price, restaurant status, opening times, operating days, and off days.
+2. Food guidance agent: applies the client's explicit text preferences and reports data limitations. It does not infer a diet, medical condition, calorie target, or weight goal.
+3. Budget agent: selects in-stock menu items that fit the supplied/client budget and avoids repeating the same product in the preview.
 
-## Data contract changes to consider separately
-- Product: ingredients, allergens, nutrition facts per serving, serving size, category, image, explicit availability.
-- Restaurant/product relationship: explicit menu-item availability and serving stock rather than relying only on chef ownership.
-- Restaurant: timezone and holiday/special-hours support.
-- Client: currency, dietary preferences, allergen exclusions, consent and preference timestamps.
-Any health-related fields require data minimization, access controls, retention limits, and a reviewed lawful purpose.
+## Important schema and safety limits
 
-## Safety, privacy, and reliability
-- Nutrition guidance is informational, not medical care.
-- No diagnosis, treatment, calorie restriction, or weight-loss promises.
-- Never infer sensitive health conditions from weight, nationality, or purchase history.
-- Keep client data out of prompts unless required; redact logs and apply authorization per client.
-- Tools are read-only for preview; require explicit confirmation before any future order or plan persistence.
-- Add timeouts, retries, tool-call budgets, structured agent outputs, and deterministic fallback when an agent/LLM is unavailable.
+- Client.Weight is deliberately not queried or used. Weight alone cannot establish nutritional requirements, and this service does not provide weight-loss or medical advice.
+- Product currently has no verified nutrition facts, ingredients, allergens, or serving size. The planner therefore cannot certify nutrition balance or allergen suitability; users must confirm ingredient/allergen details with the restaurant.
+- A restaurant must have Status=Open and the target weekday in its operating-day list, with off days taking precedence. If requested_time is provided, opening hours are checked too.
+- Product prices and stock are live catalogue values; a preview is not a reservation or stock guarantee.
+- The client's Budget is used only as the plan's spending cap. The API does not expose client profile details.
 
-## Acceptance criteria
-- The three agents have separate typed input/output schemas and unit tests.
-- Orchestrator validates restaurant opening schedule, product stock and price using source data.
-- Budget calculations are deterministic and tested at boundary cases.
-- Missing nutrition metadata is clearly disclosed rather than guessed.
-- Preview never creates an order or changes stock.
-- Each meal has traceable restaurant/product IDs, price, scheduled time, and explanation.
+For production, add authenticated client ownership checks, a short-lived menu cache, structured preference fields, consent controls, plan persistence, and an explicit confirmation flow before any order is created.
