@@ -14,19 +14,56 @@ export interface MealRecommendationRequest {
   preferences: string[];
 }
 
+export interface MealCandidate {
+  id: number;
+  name: string;
+  type: string;
+  stock: number;
+  price: number | null;
+  preferenceMatches: string[];
+}
+
+export interface QuantityPlanItem {
+  productId: number;
+  productName: string;
+  category: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  matchedPreferences: string[];
+}
+
 export interface MealRecommendationResult {
   id: string;
   owner_id: number;
   client_id: number;
   command_id: number | null;
   created_at: string;
-  schedule: Record<string, unknown>;
-  existing_meals: Record<string, unknown>;
-  quantity_budget: Record<string, unknown>;
+  schedule: {
+    valid: boolean;
+    date: string;
+    startTime: string;
+    endTime: string;
+    durationMinutes: number;
+    operatingDay: string;
+  };
+  existing_meals: {
+    meals: MealCandidate[];
+  };
+  quantity_budget: {
+    budget: number;
+    currency: string;
+    quantityPlan: QuantityPlanItem[];
+    plannedPortions: number;
+    uncoveredPortions: number;
+    estimatedTotal: number;
+    remainingBudget: number;
+    allocationNote: string;
+  };
   recommendation: {
     summary: string;
-    candidateMeals: unknown[];
-    quantityPlan: unknown[];
+    candidateMeals: MealCandidate[];
+    quantityPlan: QuantityPlanItem[];
     budget: number;
     estimatedTotal: number;
     remainingBudget: number;
