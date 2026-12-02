@@ -6,8 +6,13 @@ from .agents import ExistingMealsAgent, QuantityBudgetAgent, ScheduleAgent
 
 
 class MealRecommendationOrchestrator:
-    def __init__(self, schedule_agent: ScheduleAgent, meals_agent: ExistingMealsAgent,
-                 budget_agent: QuantityBudgetAgent, collection):
+    def __init__(
+        self,
+        schedule_agent: ScheduleAgent,
+        meals_agent: ExistingMealsAgent,
+        budget_agent: QuantityBudgetAgent,
+        collection,
+    ):
         self.schedule_agent = schedule_agent
         self.meals_agent = meals_agent
         self.budget_agent = budget_agent
@@ -15,7 +20,12 @@ class MealRecommendationOrchestrator:
 
     async def recommend(self, request) -> dict[str, Any]:
         schedule = await self.schedule_agent.run(
-            request.requested_date, request.start_time, request.duration_minutes,\n            request.schedule_start, request.schedule_end\n        )
+            request.requested_date,
+            request.start_time,
+            request.duration_minutes,
+            request.schedule_start,
+            request.schedule_end,
+        )
         if not schedule["valid"]:
             raise ValueError(schedule["reason"])
 
@@ -41,6 +51,7 @@ class MealRecommendationOrchestrator:
         }
         document = {
             "owner_id": request.owner_id,
+            "client_id": request.client_id,
             "command_id": request.command_id,
             "created_at": datetime.now(timezone.utc),
             "schedule": schedule,
