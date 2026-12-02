@@ -173,6 +173,10 @@ public sealed class FoodDeliveryDbContext : DbContext
             entity.Property(x => x.Name).IsRequired().HasMaxLength(150);
             entity.Property(x => x.Theme).IsRequired().HasMaxLength(100);
             entity.Property(x => x.Description).IsRequired().HasMaxLength(2000);
+            entity.Property(x => x.Status).IsRequired().HasMaxLength(20);
+            entity.Property(x => x.CancellationReason).HasMaxLength(500);
+            entity.Property(x => x.TicketPrice).HasPrecision(18, 2);
+            entity.HasCheckConstraint("CK_Events_TicketPrice_Positive", "\"TicketPrice\" > 0");
             entity.HasIndex(x => new { x.RestaurantId, x.Date });
             entity.HasIndex(x => x.Date);
             entity.HasOne(x => x.Restaurant).WithMany(x => x.Events)
