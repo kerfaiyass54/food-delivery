@@ -37,6 +37,13 @@
             <div class="command-details"><div><small>CLIENT REF.</small><b>#{{ item.order.clientId }}</b></div><div><small>CHEF REF.</small><b>#{{ item.order.chefId }}</b></div><div><small>REQUESTED TIME</small><b>{{ item.order.time.slice(0, 5) }}</b></div></div>
             <div class="command-products">@for (product of item.order.products; track product.productId) { <span>{{ product.quantity }} × {{ product.productName }}</span> }</div>
             <footer><span><i class="bi bi-calendar3"></i> {{ item.delivery.date | date: 'MMM d · h:mm a' }}</span><span><i class="bi bi-clock"></i> {{ item.order.status }}</span></footer>
+            @if (item.delivery.status.toLowerCase() === 'pending') {
+              <div class="delivery-actions">
+                <button type="button" class="complete-delivery" [disabled]="updatingId() === item.delivery.id" (click)="updateStatus(item, 'Done')"><i class="bi bi-check2-circle"></i>{{ updatingId() === item.delivery.id ? 'Saving…' : 'Complete delivery' }}</button>
+                <button type="button" class="issue-delivery" [disabled]="updatingId() === item.delivery.id" (click)="updateStatus(item, 'Broken')"><i class="bi bi-exclamation-triangle"></i>Report issue</button>
+                <button type="button" class="cancel-delivery" [disabled]="updatingId() === item.delivery.id" (click)="updateStatus(item, 'Cancelled')"><i class="bi bi-x-circle"></i></button>
+              </div>
+            }
           </article>
         }
       </div>
