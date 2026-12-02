@@ -4,6 +4,6 @@ namespace FoodDelivery.Api.Services;
 
 public interface IDeliveryManSearchService
 {
-    Task<ServiceResult<IReadOnlyList<DeliveryManSearchDto>>> SearchAsync(
+    Task<ServiceResult<IReadOnlyList<DeliveryManDto>>> SearchAsync(
         int ownerId, string? search, bool availableOnly, CancellationToken ct);
 }
