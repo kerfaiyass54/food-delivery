@@ -29,17 +29,25 @@ builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(new FoodDelivery.Api.Infrastructure.Json.TimeOnlyJsonConverter());
 });
 builder.Services.AddSingleton<IProducer<Null, string>>(_ =>
-    new ProducerBuilder<Null, string>(new ProducerConfig
+{
+    var config = new ProducerConfig
     {
         BootstrapServers = builder.Configuration["Kafka:BootstrapServers"] ?? "localhost:9092",
         ClientId = "food-delivery-agent-bridge-producer"
-    }).Build());
+    };
+    config.ApplyKafkaSecurity(builder.Configuration, builder.Environment);
+    return new ProducerBuilder<Null, string>(config).Build();
+});
 builder.Services.AddSingleton<IProducer<string, string>>(_ =>
-    new ProducerBuilder<string, string>(new ProducerConfig
+{
+    var config = new ProducerConfig
     {
         BootstrapServers = builder.Configuration["Kafka:BootstrapServers"] ?? "localhost:9092",
         ClientId = "food-delivery-event-recommendations-producer"
-    }).Build());
+    };
+    config.ApplyKafkaSecurity(builder.Configuration, builder.Environment);
+    return new ProducerBuilder<string, string>(config).Build();
+});
 builder.Services.AddHttpClient("EventRecommendation", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
