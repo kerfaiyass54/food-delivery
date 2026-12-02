@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, UniqueConstraint
+from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -15,7 +15,7 @@ class MovementSession(Base):
     __table_args__ = (
         Index("ix_movement_sessions_driver_started", "delivery_man_id", "started_at"),
         Index("uq_movement_sessions_one_active_driver", "delivery_man_id", unique=True,
-              postgresql_where=__import__("sqlalchemy").text("ended_at IS NULL")),
+              postgresql_where=text("ended_at IS NULL")),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
