@@ -5,14 +5,14 @@ namespace FoodDelivery.Identity.Api.Infrastructure;
 public sealed class KeycloakAdminClient : IKeycloakAdminClient {
  readonly HttpClient http; readonly KeycloakOptions opt;
  public KeycloakAdminClient(HttpClient h,IOptions<KeycloakOptions> o){http=h;opt=o.Value;http.BaseAddress=new Uri(opt.BaseUrl.TrimEnd('/')+"/");}
- async Task Auth(CancellationToken ct){
+ async Task<string> Auth(CancellationToken ct){
   using var form=new FormUrlEncodedContent(new Dictionary<string,string>{{"grant_type","client_credentials"},{"client_id",opt.ClientId},{"client_secret",opt.ClientSecret}});
   using var res=await http.PostAsync($"realms/{opt.TokenRealm}/protocol/openid-connect/token",form,ct);res.EnsureSuccessStatusCode();
   var token=await res.Content.ReadFromJsonAsync<Token>(cancellationToken:ct)??throw new InvalidOperationException("Empty Keycloak token response.");
-  http.DefaultRequestHeaders.Authorization=new AuthenticationHeaderValue("Bearer",token.access_token);
+  return token.access_token;
  }
  async Task<HttpResponseMessage> Send(HttpMethod method,string path,HttpContent? body,CancellationToken ct){
-  await Auth(ct); var req=new HttpRequestMessage(method,path){Content=body}; return await http.SendAsync(req,ct);
+  var accessToken=await Auth(ct); var req=new HttpRequestMessage(method,path){Content=body}; req.Headers.Authorization=new AuthenticationHeaderValue("Bearer",accessToken); return await http.SendAsync(req,ct);
  }
  string Realm=>$"admin/realms/{Uri.EscapeDataString(opt.Realm)}";
  public async Task<string> CreateUserAsync(KcUser u,CancellationToken ct){
