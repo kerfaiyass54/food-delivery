@@ -39,7 +39,7 @@ The JwtBearer handler reads Keycloak signing keys from realm metadata/JWKS and v
 Background workers and internal service calls must use a dedicated confidential client with client-credentials flow and narrowly scoped service roles/audiences. Do not reuse the Angular public client secret and do not forward a user's bearer token to workers unless delegated user context is required.
 
 ## Python API status
-The Python FastAPI services are not yet wired to the JWT dependency in this branch. Before exposing them directly, apply the same issuer/JWKS/audience/expiration validation to their business routers, leaving only health endpoints anonymous. Until then, keep them private behind an authenticated .NET service or gateway; do not treat CORS or network location as authentication.
+All seven Python FastAPI HTTP services now have fail-closed JWT middleware and role/resource-claim checks on their business endpoints. Configure each service's issuer and dedicated audience before enabling it; missing configuration intentionally returns 503. Do not expose a service until its Keycloak audience mapper and required identity claims are configured.
 
 ## Production checklist
 - HTTPS only; exact redirect URIs and web origins, no wildcards.
