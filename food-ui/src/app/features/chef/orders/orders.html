@@ -34,7 +34,7 @@
           <div class="ticket-rule"><span></span><i class="bi bi-scissors"></i><span></span></div>
           <div class="ticket-items-heading"><span>THE ORDER</span><small>{{ order.products.length }} item(s)</small></div>
           <div class="ticket-items">@for (item of order.products; track item.productId) { <div><span><b>{{ item.quantity }}×</b> {{ item.productName }}</span><i class="bi bi-check2-circle"></i></div> }</div>
-          <div class="ticket-client"><span class="client-avatar"><i class="bi bi-person"></i></span><span>Prepared for <b>Client #{{ order.clientId }}</b></span><span class="ticket-chef">Chef #{{ order.chefId }}</span></div>
+          <div class="ticket-client"><span class="client-avatar"><i class="bi bi-person"></i></span><span>Prepared for <b>Client #{{ order.clientId }}</b></span><span class="ticket-chef">Your kitchen</span></div>
           @if (isPending(order)) { <button class="launch-order" type="button" [disabled]="launchingId() === order.id" (click)="launch(order)"><i class="bi bi-fire"></i>{{ launchingId() === order.id ? 'Launching…' : 'Launch order' }}<i class="bi bi-arrow-up-right"></i></button> }
           @else { <div class="ticket-complete"><i class="bi bi-check-circle-fill"></i> This ticket has been {{ order.status.toLowerCase() }}.</div> }
         </article>
