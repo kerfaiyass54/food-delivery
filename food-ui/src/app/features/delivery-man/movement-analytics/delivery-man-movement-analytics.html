@@ -8,7 +8,7 @@
       <a routerLink="/delivery-man/commands"><i class="bi bi-grid"></i> Command desk</a>
       <a class="active" routerLink="/delivery-man/movement-analytics"><i class="bi bi-geo-alt"></i> Movement analytics</a>
     </nav>
-    <span class="privacy-chip"><i class="bi bi-shield-check"></i> Private tracking</span>
+    <span class="privacy-chip"><i class="bi bi-shield-check"></i> Opt-in GPS tracking</span>
   </header>
 
   <section class="movement-hero">
@@ -89,7 +89,7 @@
             </svg>
             <div class="map-legend"><span><i class="start-dot"></i> START</span><span><i class="end-dot"></i> LAST GPS POINT</span></div>
           </div>
-          <div class="route-caption"><span><i class="bi bi-signpost"></i> Delivery #{{ overview()?.latest_route?.delivery_id ?? analysis()?.delivery_man_id }}</span><span>{{ currentMetrics()?.point_count ?? 0 }} GPS points</span></div>
+          <div class="route-caption"><span><i class="bi bi-signpost"></i> Journey trace</span><span>{{ currentMetrics()?.point_count ?? 0 }} GPS points</span></div>
         } @else {
           <div class="route-empty"><span><i class="bi bi-map"></i></span><b>No recorded route yet</b><small>Start a delivery journey to build your first GPS trace.</small></div>
         }
