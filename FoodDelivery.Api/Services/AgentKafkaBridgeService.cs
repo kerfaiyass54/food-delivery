@@ -150,8 +150,8 @@ public sealed class AgentKafkaBridgeService : BackgroundService
             meals,
             restaurantSchedule = new
             {
-                restaurant.TimeOpen,
-                restaurant.TimeClose,
+                timeOpen = restaurant.TimeOpen,
+                timeClose = restaurant.TimeClose,
                 operatingDays = restaurant.OperatingDays.Select(x => x.Day.Name),
                 offDays = restaurant.OffDays.Select(x => x.Day.Name)
             }
