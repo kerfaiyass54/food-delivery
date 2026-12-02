@@ -9,6 +9,7 @@ using FoodDelivery.Api.Services.AgentKafkaBridge.Kafka;
 using FoodDelivery.Api.Services.EventRecommendations;
 using Confluent.Kafka;
 using Microsoft.EntityFrameworkCore;
+using FoodDelivery.Api.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +19,8 @@ if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException(
         "Database connection string is missing. Set ConnectionStrings__FoodDelivery or user secrets.");
 }
+
+builder.Services.AddKeycloakAuthentication(builder.Configuration);
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
@@ -98,6 +101,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseCors("FoodDeliveryUi");
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
