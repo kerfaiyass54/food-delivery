@@ -8,6 +8,8 @@ export interface MealRecommendationRequest {
   clientId: number;
   requestedDate: string;
   startTime: string;
+  scheduleStart: string;
+  scheduleEnd: string;
   durationMinutes: number;
   peopleCount: number;
   budget: number;
