@@ -1,3 +1,3 @@
 {
- "apiBaseUrl":"/api","ownerId":1,"chefId":1,"clientId":1,"deliveryManId":1,"commandDescriptionServiceUrl":"http://localhost:8015","analyticsBaseUrl":"http://localhost:8011/api/v1"
+ "apiBaseUrl":"/api","ownerId":1,"chefId":1,"deliveryManId":1,"commandDescriptionServiceUrl":"http://localhost:8015","analyticsBaseUrl":"http://localhost:8011/api/v1"
 }
