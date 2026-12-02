@@ -121,7 +121,7 @@
         <div class="analysis-controls">
           <label for="analysis-period">ANALYSIS WINDOW</label>
           <select id="analysis-period" [value]="selectedDays()" (change)="selectDays($any($event.target).value)">
-            <option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+            <option value="7">Last 7 days</option><option value="30">Last 30 days</option>
           </select>
           <button type="button" [disabled]="analysing() || (overview()?.recorded_sessions ?? 0) === 0" (click)="runAnalysis()"><i class="bi bi-stars"></i>{{ analysing() ? 'Analysing…' : 'Run AI analysis' }}</button>
         </div>
