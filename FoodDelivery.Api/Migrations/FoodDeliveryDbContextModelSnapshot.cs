@@ -189,6 +189,47 @@ namespace FoodDelivery.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FoodDelivery.Api.Entities.Event", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<TimeOnly>("Hour")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("RestaurantId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Theme")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("RestaurantId", "Date");
+
+                    b.ToTable("Events");
+                });
+
             modelBuilder.Entity("FoodDelivery.Api.Entities.FoodOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -339,6 +380,44 @@ namespace FoodDelivery.Api.Migrations
                             Name = "Jordan Lee",
                             Price = 4.00m,
                             Speed = 22.00m
+                        });
+                });
+
+            modelBuilder.Entity("FoodDelivery.Api.Entities.Ticket", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClientId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("DateBuy")
+                        .ValueGeneratedOnAdd()
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("EventId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("EventId");
+
+                    b.HasIndex("EventId", "ClientId")
+                        .IsUnique();
+
+                    b.ToTable("Tickets", t =>
+                        {
+                            t.HasCheckConstraint("CK_Tickets_Price_Positive", "\"Price\" > 0");
                         });
                 });
 
@@ -651,6 +730,36 @@ namespace FoodDelivery.Api.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("FoodDelivery.Api.Entities.Event", b =>
+                {
+                    b.HasOne("FoodDelivery.Api.Entities.Restaurant", "Restaurant")
+                        .WithMany("Events")
+                        .HasForeignKey("RestaurantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Restaurant");
+                });
+
+            modelBuilder.Entity("FoodDelivery.Api.Entities.Ticket", b =>
+                {
+                    b.HasOne("FoodDelivery.Api.Entities.Client", "Client")
+                        .WithMany("Tickets")
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FoodDelivery.Api.Entities.Event", "Event")
+                        .WithMany("Tickets")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Event");
+                });
+
             modelBuilder.Entity("FoodDelivery.Api.Entities.Restaurant", b =>
                 {
                     b.HasOne("FoodDelivery.Api.Entities.Owner", "Owner")
@@ -714,6 +823,8 @@ namespace FoodDelivery.Api.Migrations
                     b.Navigation("Orders");
 
                     b.Navigation("Purchases");
+
+                    b.Navigation("Tickets");
                 });
 
             modelBuilder.Entity("FoodDelivery.Api.Entities.Day", b =>
@@ -747,11 +858,18 @@ namespace FoodDelivery.Api.Migrations
                     b.Navigation("Purchases");
                 });
 
+            modelBuilder.Entity("FoodDelivery.Api.Entities.Event", b =>
+                {
+                    b.Navigation("Tickets");
+                });
+
             modelBuilder.Entity("FoodDelivery.Api.Entities.Restaurant", b =>
                 {
                     b.Navigation("Candidatures");
 
                     b.Navigation("Chefs");
+
+                    b.Navigation("Events");
 
                     b.Navigation("OffDays");
 
