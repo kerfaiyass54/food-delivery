@@ -13,12 +13,12 @@ import { OwnerRestaurantService } from '../../../core/services/owner/owner-resta
 export class OwnerShellComponent {
   readonly data = inject(OwnerRestaurantService);
   readonly navigation = [
-    { label: 'Events', icon: 'calendar', route: '/owner/events' },
     { label: 'Restaurant', icon: 'shop', route: '/owner/restaurant' },
     { label: 'Chefs', icon: 'users', route: '/owner/chefs' },
     { label: 'Candidatures', icon: 'receipt', route: '/owner/candidatures' },
     { label: 'Command descriptions', icon: 'menu', route: '/owner/command-descriptions' },
     { label: 'Orders & deliveries', icon: 'truck', route: '/owner/deliveries' },
+    { label: 'Events', icon: 'calendar', route: '/owner/events' },
   ];
 
   constructor() { void this.data.initialize(); }
