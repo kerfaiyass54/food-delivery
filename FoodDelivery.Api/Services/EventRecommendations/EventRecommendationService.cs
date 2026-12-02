@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.Http.Headers;
+using Microsoft.AspNetCore.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Confluent.Kafka;
@@ -12,13 +14,15 @@ public sealed class EventRecommendationService : IEventRecommendationService
     private readonly IProducer<string, string> _producer;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
     public EventRecommendationService(IProducer<string, string> producer,
-        IHttpClientFactory httpClientFactory, IConfiguration configuration)
+        IHttpClientFactory httpClientFactory, IConfiguration configuration, IHttpContextAccessor httpContextAccessor)
     {
         _producer = producer;
         _httpClientFactory = httpClientFactory;
         _configuration = configuration;
+        _httpContextAccessor = httpContextAccessor;
     }
 
     public async Task PublishRequestAsync(int clientId, decimal budget, string city,
@@ -47,6 +51,10 @@ public sealed class EventRecommendationService : IEventRecommendationService
     {
         var baseUrl = _configuration["EventRecommendation:BaseUrl"] ?? "http://localhost:8022";
         var client = _httpClientFactory.CreateClient("EventRecommendation");
+        var bearer = _httpContextAccessor.HttpContext?.Request.Headers.Authorization.ToString();
+        if (string.IsNullOrWhiteSpace(bearer))
+            throw new UnauthorizedAccessException("A validated user access token is required for delegated recommendation access.");
+        client.DefaultRequestHeaders.Authorization = AuthenticationHeaderValue.Parse(bearer);
         using var response = await client.GetAsync(
             $"{baseUrl.TrimEnd('/')}/api/v1/clients/{clientId}/suggestions?limit={limit}",
             cancellationToken);
