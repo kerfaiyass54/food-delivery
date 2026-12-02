@@ -47,3 +47,42 @@ The Python FastAPI services are not yet wired to the JWT dependency in this bran
 - Confirm real access tokens contain the expected audience and realm roles.
 - Add record-level ownership checks (role membership alone does not prove a user owns a client, restaurant, order or delivery).
 - Add rate limiting and audit logging for sensitive operations.
+
+## Python FastAPI services
+
+All seven Python HTTP services use a fail-closed JWT middleware. It verifies RS256 signatures against the realm JWKS, exact issuer, configured audience, required `sub`/`exp` claims and token lifetime. Health probes and CORS preflight are the only anonymous HTTP paths. A missing issuer/audience is a service configuration error (503), never an authentication bypass.
+
+Set these variables separately for every Python service:
+- `KEYCLOAK_ISSUER=https://<keycloak-host>/realms/food-delivery`
+- `KEYCLOAK_AUDIENCE=<the dedicated audience for that service>`
+- Optional `KEYCLOAK_JWKS_URL=<issuer>/protocol/openid-connect/certs`
+
+Recommended dedicated API audiences:
+- `food-delivery-command-descriptions-api`
+- `food-delivery-event-recommendation-api`
+- `food-delivery-meal-planner-api`
+- `food-delivery-owner-meal-recommendation-api`
+- `food-delivery-food-intelligence-api`
+- `food-delivery-restaurant-analysis-api`
+- `food-delivery-delivery-movement-api`
+
+Add an Audience mapper for each API to the UI client's access-token scope (or use an explicitly designed API-gateway token exchange). Each service validates only its own audience. Do not accept ID tokens as API bearer tokens.
+
+## Resource ownership claims
+
+Configure Keycloak user attributes and access-token protocol mappers for these claims. Emit them as top-level access-token claims, not ID-token-only claims:
+- `client_id` for client users
+- `owner_id` for restaurant owners
+- `chef_id` for chefs
+- `delivery_man_id` for delivery personnel
+- `restaurant_id` only for principals explicitly authorized to manage that restaurant (used by the restaurant-analysis service)
+
+The values must be provisioned by trusted identity administration after linking the Keycloak subject to the corresponding database record. Never let the browser set or update these attributes. Use string values containing the corresponding positive database ID. The .NET API compares client/owner/chef/delivery-man claims with route IDs and additionally checks restaurant ownership in PostgreSQL for restaurant-management endpoints. Python services apply role and claim checks to their business routes.
+
+The identity database should retain a unique mapping from Keycloak `sub` to the local user and role-specific record IDs. Enforce uniqueness for each mapping and audit changes. If a token lacks the required claim, the service denies access; it must not fall back to a caller-supplied ID.
+
+## Local development and deployment
+
+Set the variables in each service's own environment or secret store. Do not commit .env files, access tokens, client secrets, private keys or production JWKS material. Local HTTP Keycloak metadata may be used only in development; production must use HTTPS. Configure CORS to allow the Authorization header, but remember CORS is not an authorization control.
+
+Kafka consumers and background workers are not protected by HTTP middleware. Secure broker access independently with TLS/SASL credentials, least-privilege ACLs, isolated topics, schema validation and trusted producer identities. Do not treat possession of a Kafka message as proof of an end-user identity.
