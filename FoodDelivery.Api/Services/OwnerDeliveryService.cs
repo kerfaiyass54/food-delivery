@@ -40,10 +40,9 @@ public sealed class OwnerDeliveryService : IOwnerDeliveryService
         await using var transaction = await _db.Database.BeginTransactionAsync(ct);
 
         var order = await _db.Orders
-            .FromSqlInterpolated($"SELECT * FROM \"Orders\" WHERE \"Id\" = {foodOrderId} FOR UPDATE")
             .Include(x => x.Chef)
             .Include(x => x.Delivery)
-            .SingleOrDefaultAsync(ct);
+            .SingleOrDefaultAsync(x => x.Id == foodOrderId, ct);
 
         if (order is null || order.Chef.RestaurantId != restaurantId.Value)
             return ServiceResult<DeliveryDto>.Missing();
