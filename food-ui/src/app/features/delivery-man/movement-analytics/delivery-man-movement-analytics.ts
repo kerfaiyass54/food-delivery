@@ -14,7 +14,6 @@ import {
   standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './delivery-man-movement-analytics.html',
-  styleUrl: './delivery-man-movement-analytics.css',
 })
 export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
   private readonly service = inject(DeliveryMovementAnalyticsService);
