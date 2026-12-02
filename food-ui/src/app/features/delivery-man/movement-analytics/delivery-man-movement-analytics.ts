@@ -24,6 +24,7 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
 
   readonly overview = signal<MovementOverview | null>(null);
   readonly analysis = signal<MovementAnalysis | null>(null);
+  readonly liveCoordinates = signal<[number, number][]>([]);
   readonly selectedDeliveryId = signal<number | null>(null);
   readonly selectedDays = signal<7 | 30 | 90>(30);
   readonly loading = signal(true);
@@ -45,6 +46,7 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
     this.analysis()?.metrics ?? this.overview()?.latest_route?.metrics ?? null,
   );
   readonly routeCoordinates = computed(() => {
+    if (this.trackingSessionId() && this.liveCoordinates().length) return this.liveCoordinates();
     const route = this.analysis()?.route ?? this.overview()?.latest_route?.geojson ?? null;
     return route?.coordinates ?? [];
   });
@@ -106,6 +108,7 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
     try {
       const session = await this.service.startTracking(deliveryId);
       this.trackingSessionId.set(session.id);
+      this.liveCoordinates.set([]);
       this.locationMessage.set('Requesting location permission…');
       this.lastPointSentAt = 0;
       this.watchId = navigator.geolocation.watchPosition(
@@ -226,6 +229,6 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.clearWatch();
     const sessionId = this.trackingSessionId();
-    if (sessionId) void this.service.stopTracking(sessionId).catch(() => undefined);
+    if (sessionId) void this.pointQueue.then(() => this.service.stopTracking(sessionId)).catch(() => undefined);
   }
 }
