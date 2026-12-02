@@ -125,7 +125,7 @@ The tests cover geodesic route calculations and the model's low-data behaviour. 
 - `POST /api/v1/delivery-men/{id}/tracking/sessions/{sessionId}/stop`
 - `POST /api/v1/delivery-men/{id}/movement/analyse?days=30`
 - `GET /api/v1/delivery-men/{id}/movement/sessions/{sessionId}/route`
-- `GET /api/v1/delivery-men/{id}/movement/events`
+- `GET /api/v1/delivery-men/{id}/movement/events` (optional `latitude`, `longitude` and `radius_m` filters use Elasticsearch geo-distance queries)
 
 ## Security boundary
 
