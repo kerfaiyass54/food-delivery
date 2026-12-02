@@ -25,7 +25,8 @@ async def test_quantity_agent_respects_budget_stock_and_total_portions():
     result = await QuantityBudgetAgent(gateway).execute(None, {"peopleCount": 4})
 
     assert sum(item["lineTotal"] for item in result["quantityPlan"]) <= 30
-    assert sum(item["quantity"] for item in result["quantityPlan"]) <= 4
+    assert sum(item["quantity"] for item in result["quantityPlan"]) == 4
+    assert result["uncoveredPortions"] == 0
     assert all(item["quantity"] <= 4 for item in result["quantityPlan"])
     assert result["remainingBudget"] >= 0
 
