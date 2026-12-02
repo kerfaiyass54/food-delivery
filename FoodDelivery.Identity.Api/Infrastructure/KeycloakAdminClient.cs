@@ -16,16 +16,16 @@ public sealed class KeycloakAdminClient : IKeycloakAdminClient {
  }
  string Realm=>$"admin/realms/{Uri.EscapeDataString(opt.Realm)}";
  public async Task<string> CreateUserAsync(KcUser u,CancellationToken ct){
-  var body=new{username=u.Username,email=u.Email,firstName=u.FirstName,lastName=u.LastName,enabled=u.Enabled};
+  var body=new{username=u.Username,email=u.Email,firstName=u.FirstName,lastName=u.LastName,enabled=u.Enabled,attributes=u.Attributes};
   using var r=await Send(HttpMethod.Post,$"{Realm}/users",JsonContent.Create(body),ct);r.EnsureSuccessStatusCode();
   var id=r.Headers.Location?.ToString().TrimEnd('/').Split('/').Last();return string.IsNullOrWhiteSpace(id)?throw new InvalidOperationException("Keycloak did not return created user id."):id;
  }
  public async Task<KcUser> GetUserAsync(string id,CancellationToken ct){
   using var r=await Send(HttpMethod.Get,$"{Realm}/users/{Uri.EscapeDataString(id)}",null,ct);r.EnsureSuccessStatusCode();
-  var u=await r.Content.ReadFromJsonAsync<UserDto>(cancellationToken:ct)??throw new InvalidOperationException("Empty user response.");return new(u.id,u.username,u.email??"",u.firstName??"",u.lastName??"",u.enabled);
+  var u=await r.Content.ReadFromJsonAsync<UserDto>(cancellationToken:ct)??throw new InvalidOperationException("Empty user response.");return new(u.id,u.username,u.email??"",u.firstName??"",u.lastName??"",u.enabled,u.attributes);
  }
  public async Task UpdateUserAsync(KcUser u,CancellationToken ct){
-  using var r=await Send(HttpMethod.Put,$"{Realm}/users/{Uri.EscapeDataString(u.Id)}",JsonContent.Create(new{username=u.Username,email=u.Email,firstName=u.FirstName,lastName=u.LastName,enabled=u.Enabled}),ct);r.EnsureSuccessStatusCode();
+  using var r=await Send(HttpMethod.Put,$"{Realm}/users/{Uri.EscapeDataString(u.Id)}",JsonContent.Create(new{username=u.Username,email=u.Email,firstName=u.FirstName,lastName=u.LastName,enabled=u.Enabled,attributes=u.Attributes}),ct);r.EnsureSuccessStatusCode();
  }
  public async Task DeleteUserAsync(string id,CancellationToken ct){using var r=await Send(HttpMethod.Delete,$"{Realm}/users/{Uri.EscapeDataString(id)}",null,ct);r.EnsureSuccessStatusCode();}
  public async Task<IReadOnlyList<string>> GetRolesAsync(string id,CancellationToken ct){
@@ -50,6 +50,6 @@ public sealed class KeycloakAdminClient : IKeycloakAdminClient {
  }
  public async Task LogoutAllAsync(string id,CancellationToken ct){using var r=await Send(HttpMethod.Post,$"{Realm}/users/{id}/logout",null,ct);r.EnsureSuccessStatusCode();}
  public Task LogoutSessionAsync(string userId,string sessionId,CancellationToken ct)=>throw new NotSupportedException("Keycloak standard Admin REST API does not expose a portable per-session logout operation; use a session-owning client revocation flow.");
- sealed class Token{public string access_token{get;set;}="";} sealed class UserDto{public string id{get;set;}="";public string username{get;set;}="";public string? email{get;set;}public string? firstName{get;set;}public string? lastName{get;set;}public bool enabled{get;set;}}
+ sealed class Token{public string access_token{get;set;}="";} sealed class UserDto{public string id{get;set;}="";public string username{get;set;}="";public string? email{get;set;}public string? firstName{get;set;}public string? lastName{get;set;}public bool enabled{get;set;}public Dictionary<string,string[]>? attributes{get;set;}}
  sealed class Role{public string id{get;set;}="";public string name{get;set;}="";} sealed class SessionDto{public string id{get;set;}="";public string userId{get;set;}="";public string username{get;set;}="";public string? ipAddress{get;set;}public long start{get;set;}public long lastAccess{get;set;}}
 }
