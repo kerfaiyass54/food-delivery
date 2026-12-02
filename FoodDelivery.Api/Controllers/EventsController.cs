@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FoodDelivery.Api.Controllers;
 
 [ApiController]
-[Authorize(Policy = "OwnerOnly")]
+[Authorize]
 public sealed class EventsController : ControllerBase
 {
  private readonly FoodDeliveryDbContext _db;
@@ -32,6 +32,7 @@ public sealed class EventsController : ControllerBase
   return item is null ? NotFound(new ProblemDetails { Title = "Event not found" }) : Ok(ToDto(item));
  }
 
+ [Authorize(Policy = "OwnerOnly")]
  [HttpGet("api/owners/{ownerId:int}/events")]
  public async Task<ActionResult<IReadOnlyList<EventDto>>> OwnerEvents(int ownerId, CancellationToken ct)
  {
@@ -42,6 +43,7 @@ public sealed class EventsController : ControllerBase
   return Ok(rows.Select(ToDto).ToList());
  }
 
+ [Authorize(Policy = "OwnerOnly")]
  [HttpPost("api/owners/{ownerId:int}/events")]
  public async Task<ActionResult<EventDto>> Create(int ownerId, [FromBody] EventRequest request, CancellationToken ct)
  {
@@ -57,6 +59,7 @@ public sealed class EventsController : ControllerBase
   return Created($"/api/events/{item.Id}", ToDto(item));
  }
 
+ [Authorize(Policy = "OwnerOnly")]
  [HttpPut("api/owners/{ownerId:int}/events/{eventId:int}")]
  public async Task<ActionResult<EventDto>> Update(int ownerId, int eventId, [FromBody] EventRequest request, CancellationToken ct)
  {
@@ -69,6 +72,7 @@ public sealed class EventsController : ControllerBase
   await _db.SaveChangesAsync(ct); return Ok(ToDto(item));
  }
 
+ [Authorize(Policy = "OwnerOnly")]
  [HttpPost("api/owners/{ownerId:int}/events/{eventId:int}/delay")]
  public async Task<ActionResult<EventDto>> Delay(int ownerId, int eventId, [FromBody] DelayEventRequest request, CancellationToken ct)
  {
@@ -80,6 +84,7 @@ public sealed class EventsController : ControllerBase
   await _db.SaveChangesAsync(ct); return Ok(ToDto(item));
  }
 
+ [Authorize(Policy = "OwnerOnly")]
  [HttpPost("api/owners/{ownerId:int}/events/{eventId:int}/cancel")]
  public async Task<ActionResult<EventDto>> Cancel(int ownerId, int eventId, [FromBody] CancelEventRequest request, CancellationToken ct)
  {
@@ -90,6 +95,7 @@ public sealed class EventsController : ControllerBase
   await _db.SaveChangesAsync(ct); return Ok(ToDto(item));
  }
 
+ [Authorize(Policy = "OwnerOnly")]
  [HttpGet("api/owners/{ownerId:int}/events/{eventId:int}/tickets")]
  public async Task<ActionResult<IReadOnlyList<EventTicketDto>>> EventTickets(int ownerId, int eventId, CancellationToken ct)
  {
@@ -100,6 +106,7 @@ public sealed class EventsController : ControllerBase
   return Ok(rows);
  }
 
+ [Authorize(Policy = "ClientOnly")]
  [HttpPost("api/clients/{clientId:int}/events/{eventId:int}/tickets")]
  public async Task<ActionResult<EventTicketDto>> BuyTicket(int clientId, int eventId, CancellationToken ct)
  {
