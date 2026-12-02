@@ -23,6 +23,10 @@ export const OWNER_ROUTES: Routes = [
         loadComponent: () => import('./chefs/chefs').then(module => module.ChefsComponent),
       },
       {
+        path: 'deliveries',
+        loadComponent: () => import('./deliveries/owner-deliveries').then(m => m.OwnerDeliveriesComponent),
+      },
+      {
         path: 'candidatures',
         loadComponent: () =>
           import('./candidatures/candidatures').then(module => module.CandidaturesComponent),

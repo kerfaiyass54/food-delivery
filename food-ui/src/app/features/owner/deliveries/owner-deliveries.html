@@ -1,0 +1,28 @@
+<section class="page">
+ <header class="heading"><div><span class="eyebrow">RESTAURANT OPERATIONS</span><h1>Orders & delivery</h1><p>Keep every order moving. Assign trusted delivery partners from one workspace.</p></div><button class="refresh" (click)="load()" [disabled]="loading()">↻ Refresh</button></header>
+ <div class="metrics">
+  <article><span>Total orders</span><strong>{{orders().length}}</strong><small>In this restaurant</small></article>
+  <article><span>Awaiting delivery</span><strong>{{pendingOrders()}}</strong><small>Ready for assignment</small></article>
+  <article><span>Assigned</span><strong>{{assignedOrders()}}</strong><small>Partner selected</small></article>
+  <article><span>Order value</span><strong>{{revenue()|number:'1.2-2'}} €</strong><small>Based on current product prices</small></article>
+ </div>
+ @if(error()){<div class="notice error" role="alert">{{error()}} <button (click)="load()">Retry</button></div>}
+ @if(success()){<div class="notice success" role="status">{{success()}}</div>}
+ <div class="toolbar"><div><h2>Recent orders</h2><p>Orders placed with your restaurant's chefs</p></div><label>Status <select [ngModel]="status()" (ngModelChange)="filterStatus($event)"><option value="">All orders</option><option>Pending</option><option>Launched</option><option>Cancelled</option></select></label></div>
+ @if(loading()){<div class="skeleton"></div><div class="skeleton"></div>}
+ @else if(!orders().length){<div class="empty"><h3>No orders found</h3><p>Orders from your restaurant will appear here.</p></div>}
+ @else {<div class="orders">@for(order of orders();track order.id){<article class="order">
+  <div class="top"><div><b>ORDER #{{order.id}}</b><small>{{order.date|date:'MMM d, y · HH:mm'}}</small></div><span class="pill">{{order.status}}</span></div>
+  <div class="body"><div class="customer"><i>{{order.clientName.slice(0,1).toUpperCase()}}</i><div><b>{{order.clientName}}</b><small>Prepared by {{order.chefName}}</small></div></div>
+   <div class="items"><b>{{order.products.length}} items</b><small>{{order.products.map(p=>p.quantity+' × '+p.productName).join(' · ')}}</small></div>
+   <div class="total"><small>ORDER TOTAL</small><b>{{order.totalPrice|number:'1.2-2'}} €</b></div>
+   <div class="action">@if(order.delivery){<b class="assigned">✓ {{order.delivery.deliveryManName}}</b><small>Delivery {{order.delivery.status}}</small>}@else if(order.status.toLowerCase()!=='cancelled'){<button class="assign" (click)="openAssignment(order)">Assign delivery →</button>}@else{<small>Not deliverable</small>}</div>
+  </div>
+ </article>}}</div>}
+</section>
+@if(selectedOrder();as order){<div class="backdrop" (click)="closeDialog()"><section class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+ <header><div><span class="eyebrow">ORDER #{{order.id}}</span><h2>Choose a delivery partner</h2><p>Search available partners and compare their rates.</p></div><button class="close" (click)="closeDialog()">×</button></header>
+ <div class="search"><span>⌕</span><input type="search" placeholder="Search by name…" [ngModel]="search()" (ngModelChange)="search.set($event);findDeliveryMen()"></div>
+ @if(searching()){<p class="empty">Searching…</p>}@else if(!deliveryMen().length){<p class="empty">No available partners match your search.</p>}@else{
+ <div class="partners">@for(man of deliveryMen();track man.id){<article><i>{{man.name.slice(0,1).toUpperCase()}}</i><div class="partner"><b>{{man.name}}</b><small>{{man.speed}} km/h · {{man.activeDeliveries}} active deliveries</small></div><div class="price"><b>{{man.price|number:'1.2-2'}} €</b><small>delivery fee</small></div><button (click)="assign(man)" [disabled]="assigning()!==null">{{assigning()===order.id?'Assigning…':'Select'}}</button></article>}</div>}
+ </section></div>}
