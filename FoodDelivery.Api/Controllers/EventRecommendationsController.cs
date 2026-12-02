@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using FoodDelivery.Api.Contracts.EventRecommendations;
 using FoodDelivery.Api.Data;
 using FoodDelivery.Api.Services.EventRecommendations;
@@ -7,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FoodDelivery.Api.Controllers;
 
 [ApiController]
+[Authorize(Policy = "ClientOnly")]
 [Route("api/clients/{clientId:int}/event-recommendations")]
 public sealed class EventRecommendationsController : ControllerBase
 {
