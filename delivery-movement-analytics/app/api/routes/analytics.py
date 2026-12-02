@@ -2,7 +2,8 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from elasticsearch import AsyncElasticsearch
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from app.core.security import require_resource_owner, require_role
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -15,7 +16,9 @@ service = MovementAnalyticsService()
 
 
 @router.get("/overview")
-async def movement_overview(delivery_man_id: int, db: AsyncSession = Depends(get_session)):
+async def movement_overview(delivery_man_id: int, request: Request, db: AsyncSession = Depends(get_session)):
+    require_role(request, "delivery-man")
+    require_resource_owner(request, "delivery_man_id", delivery_man_id)
     try:
         return await service.overview(db, delivery_man_id)
     except ValueError as error:
@@ -25,9 +28,12 @@ async def movement_overview(delivery_man_id: int, db: AsyncSession = Depends(get
 @router.post("/analyse")
 async def analyse_movement(
     delivery_man_id: int,
+    request: Request,
     days: int = Query(default=30, ge=1, le=180),
     db: AsyncSession = Depends(get_session),
 ):
+    require_role(request, "delivery-man")
+    require_resource_owner(request, "delivery_man_id", delivery_man_id)
     try:
         return await service.analyse(db, delivery_man_id, days)
     except ValueError as error:
@@ -38,8 +44,11 @@ async def analyse_movement(
 async def movement_route(
     delivery_man_id: int,
     session_id: UUID,
+    request: Request,
     db: AsyncSession = Depends(get_session),
 ):
+    require_role(request, "delivery-man")
+    require_resource_owner(request, "delivery_man_id", delivery_man_id)
     try:
         return await service.get_session_route(db, delivery_man_id, session_id)
     except ValueError as error:
@@ -49,6 +58,7 @@ async def movement_route(
 @router.get("/events")
 async def search_movement_events(
     delivery_man_id: int,
+    request: Request,
     from_date: datetime | None = None,
     to_date: datetime | None = None,
     latitude: float | None = Query(default=None, ge=-90, le=90),
@@ -56,6 +66,8 @@ async def search_movement_events(
     radius_m: int = Query(default=500, ge=1, le=50000),
     size: int = Query(default=250, ge=1, le=1000),
 ):
+    require_role(request, "delivery-man")
+    require_resource_owner(request, "delivery_man_id", delivery_man_id)
     if (latitude is None) != (longitude is None):
         raise HTTPException(status_code=422, detail="Provide both latitude and longitude for a geographic search.")
     es: AsyncElasticsearch = get_elasticsearch()
