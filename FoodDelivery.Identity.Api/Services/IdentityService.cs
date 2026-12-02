@@ -15,7 +15,7 @@ public sealed class IdentityService : IIdentityService
     public async Task<UserResponse> CreateAsync(CreateUserRequest r, CancellationToken ct)
     {
         await EnsureDatabaseAsync(ct);
-        var id = await keycloak.CreateUserAsync(new KcUser("", r.Username, r.Email, r.FirstName, r.LastName, r.Enabled), ct);
+        var id = await keycloak.CreateUserAsync(new KcUser("", r.Username, r.Email, r.FirstName, r.LastName, r.Enabled, BuildAttributes(r.ClientId, r.OwnerId, r.ChefId, r.DeliveryManId, r.RestaurantId)), ct);
         try {
             if (!string.IsNullOrWhiteSpace(r.TemporaryPassword)) await keycloak.SetPasswordAsync(id, r.TemporaryPassword, true, ct);
             if (r.Roles?.Count > 0) await keycloak.SetRolesAsync(id, r.Roles, ct);
@@ -39,7 +39,7 @@ public sealed class IdentityService : IIdentityService
     {
         await EnsureDatabaseAsync(ct);
         var old = await keycloak.GetUserAsync(id,ct);
-        var updated = old with { Email=r.Email, FirstName=r.FirstName, LastName=r.LastName, Enabled=r.Enabled };
+        var updated = old with { Email=r.Email, FirstName=r.FirstName, LastName=r.LastName, Enabled=r.Enabled, Attributes=BuildAttributes(r.ClientId, r.OwnerId, r.ChefId, r.DeliveryManId, r.RestaurantId) };
         await keycloak.UpdateUserAsync(updated,ct);
         try {
             var roles=await keycloak.GetRolesAsync(id,ct);
@@ -105,6 +105,15 @@ public sealed class IdentityService : IIdentityService
         var rows=await db.Sessions.Where(x=>x.KeycloakUserId==id&&x.Status=="Active").ToListAsync(ct);
         foreach(var row in rows){row.Status="Closed";row.ClosedAt=DateTimeOffset.UtcNow;row.CloseReason="AdminLogoutAll";}
         await db.SaveChangesAsync(ct);
+    }
+
+    private static Dictionary<string,string[]> BuildAttributes(int? clientId,int? ownerId,int? chefId,int? deliveryManId,int? restaurantId)
+    {
+        var attributes = new Dictionary<string,string[]>(StringComparer.Ordinal);
+        Add("client_id", clientId); Add("owner_id", ownerId); Add("chef_id", chefId);
+        Add("delivery_man_id", deliveryManId); Add("restaurant_id", restaurantId);
+        return attributes;
+        void Add(string name,int? value) { if (value is > 0) attributes[name] = new[] { value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) }; }
     }
 
     private async Task EnsureDatabaseAsync(CancellationToken ct)
