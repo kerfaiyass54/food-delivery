@@ -15,7 +15,7 @@ src/meal_recommendation/
 └── main.py              # Composition root and lifecycle
 ```
 
-The use case coordinates agents; agents depend on a request/reply port; Kafka and MongoDB are infrastructure adapters. The schedule agent validates the actual restaurant hours returned by the menu agent. Each Kafka agent has its own RPC client, consumer group, response topic and pending correlation map.
+The use case coordinates agents; agents depend on a request/reply port; Kafka and MongoDB are infrastructure adapters. The schedule agent validates the actual restaurant hours and operating days returned by the menu agent. Preference keywords rank candidates; they are not ingredient or allergen verification. The quantity agent caps total planned quantities at the requested portion count and reports any portions the budget cannot cover. Each Kafka agent has its own RPC client, consumer group, response topic and pending correlation map.
 
 ## Flow
 1. The owner submits client, date, start time, duration, party size and preferences.
