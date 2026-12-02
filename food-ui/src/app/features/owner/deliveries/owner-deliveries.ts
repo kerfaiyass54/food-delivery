@@ -44,7 +44,6 @@ export class OwnerDeliveriesComponent {
       [
         String(order.id),
         order.clientName,
-        order.chefName,
         ...order.products.map(product => product.productName),
       ].some(value => value.toLocaleLowerCase().includes(term)),
     );
