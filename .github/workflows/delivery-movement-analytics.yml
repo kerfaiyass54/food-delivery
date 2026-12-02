@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "delivery-movement-analytics/**"
+      - "food-ui/**"
       - ".github/workflows/delivery-movement-analytics.yml"
   push:
     paths:
