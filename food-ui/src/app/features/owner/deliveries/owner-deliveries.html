@@ -2,40 +2,43 @@
   <header class="heading">
     <div class="heading-copy">
       <span class="eyebrow"><span class="eyebrow-dot"></span> RESTAURANT OPERATIONS</span>
-      <h1>Orders <em>&</em> delivery</h1>
-      <p>One clear view of every order, every handoff, and every delivery partner.</p>
+      <h1>Orders <em>&</em> deliveries</h1>
+      <p>Orders and delivery tasks are managed independently, with separate lifecycles.</p>
     </div>
     <div class="heading-actions">
-      <span class="live-indicator"><i></i> Live workspace</span>
+      <span class="live-indicator"><i></i> Operations workspace</span>
       <button class="refresh" type="button" (click)="load()" [disabled]="loading()">
         <span [class.spinning]="loading()">↻</span> Refresh
+      </button>
+      <button class="assign create-delivery-button" type="button" (click)="openCreateDelivery()">
+        <span>＋</span> Create delivery
       </button>
     </div>
   </header>
 
-  <div class="metrics" aria-label="Order overview">
+  <div class="metrics" aria-label="Operations overview">
     <article class="metric-card metric-orders">
-      <div class="metric-top"><span>Total orders</span><span class="metric-icon">▤</span></div>
+      <div class="metric-top"><span>Orders</span><span class="metric-icon">▤</span></div>
       <strong>{{ orders().length }}</strong>
-      <small>Orders in this restaurant</small>
+      <small>Restaurant orders</small>
       <span class="metric-accent"></span>
     </article>
     <article class="metric-card metric-pending">
-      <div class="metric-top"><span>Awaiting delivery</span><span class="metric-icon">◷</span></div>
-      <strong>{{ pendingOrders() }}</strong>
-      <small>Ready for a delivery partner</small>
+      <div class="metric-top"><span>Pending deliveries</span><span class="metric-icon">◷</span></div>
+      <strong>{{ pendingDeliveries() }}</strong>
+      <small>Assigned and in progress</small>
       <span class="metric-accent"></span>
     </article>
     <article class="metric-card metric-assigned">
-      <div class="metric-top"><span>Assigned</span><span class="metric-icon">↗</span></div>
-      <strong>{{ assignedOrders() }}</strong>
-      <small>Partner already selected</small>
+      <div class="metric-top"><span>Completed</span><span class="metric-icon">✓</span></div>
+      <strong>{{ completedDeliveries() }}</strong>
+      <small>Successfully delivered</small>
       <span class="metric-accent"></span>
     </article>
     <article class="metric-card metric-revenue">
-      <div class="metric-top"><span>Order value</span><span class="metric-icon">€</span></div>
-      <strong>{{ revenue() | number:'1.2-2' }} €</strong>
-      <small>Based on current product prices</small>
+      <div class="metric-top"><span>Delivery tasks</span><span class="metric-icon">↗</span></div>
+      <strong>{{ deliveries().length }}</strong>
+      <small>Independent delivery records</small>
       <span class="metric-accent"></span>
     </article>
   </div>
@@ -59,8 +62,8 @@
     <div class="toolbar">
       <div class="section-title">
         <span class="section-kicker">ORDER MANAGEMENT</span>
-        <h2>Recent orders <span class="result-count">{{ visibleOrders().length }}</span></h2>
-        <p>Review customer orders and assign a delivery partner.</p>
+        <h2>Restaurant orders <span class="result-count">{{ visibleOrders().length }}</span></h2>
+        <p>Review orders separately from delivery tasks.</p>
       </div>
       <div class="filters">
         <label class="order-search">
@@ -69,7 +72,7 @@
         </label>
         <label class="status-filter">
           <span>Status</span>
-          <select [ngModel]="status()" (ngModelChange)="filterStatus($event)" aria-label="Filter orders by status">
+          <select [ngModel]="orderStatus()" (ngModelChange)="filterOrderStatus($event)" aria-label="Filter orders by status">
             <option value="">All orders</option>
             <option value="Pending">Pending</option>
             <option value="Launched">Launched</option>
@@ -80,26 +83,17 @@
     </div>
 
     @if (loading()) {
-      <div class="loading-list" aria-label="Loading orders">
-        <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
-      </div>
-    } @else if (!orders().length) {
+      <div class="loading-list" aria-label="Loading orders"><div class="skeleton"></div><div class="skeleton"></div></div>
+    } @else if (!visibleOrders().length) {
       <div class="empty-state">
         <span class="empty-icon">▤</span>
-        <h3>No orders yet</h3>
-        <p>When customers place orders with your restaurant, they will appear here.</p>
-      </div>
-    } @else if (!visibleOrders().length) {
-      <div class="empty-state compact-empty">
-        <span class="empty-icon">⌕</span>
-        <h3>No matching orders</h3>
-        <p>Try another search term or change the status filter.</p>
-        <button type="button" (click)="orderSearch.set(''); filterStatus('')">Clear filters</button>
+        <h3>No orders found</h3>
+        <p>Orders will appear here independently of delivery tasks.</p>
       </div>
     } @else {
       <div class="orders">
         @for (order of visibleOrders(); track order.id; let i = $index) {
-          <article class="order" [style.animation-delay.ms]="i * 55">
+          <article class="order" [style.animation-delay.ms]="i * 45">
             <div class="order-heading">
               <div class="order-reference">
                 <span class="order-number">ORDER #{{ order.id }}</span>
@@ -109,8 +103,7 @@
                 <i></i>{{ order.status }}
               </span>
             </div>
-
-            <div class="order-content">
+            <div class="order-content order-content-independent">
               <div class="customer-cell">
                 <span class="avatar">{{ order.clientName.slice(0, 1).toUpperCase() }}</span>
                 <div><b>{{ order.clientName }}</b><small>Customer</small></div>
@@ -118,24 +111,67 @@
               <div class="order-items">
                 <b>{{ order.products.length }} {{ order.products.length === 1 ? 'item' : 'items' }}</b>
                 <small>{{ productSummary(order) }}</small>
-                <span class="prepared-by">Prepared by {{ order.chefName }}</span>
+                <span class="prepared-by">Chef: {{ order.chefName }}</span>
               </div>
               <div class="order-total">
                 <small>ORDER TOTAL</small>
                 <b>{{ order.totalPrice | number:'1.2-2' }} €</b>
               </div>
-              <div class="delivery-action">
-                @if (order.delivery) {
-                  <span class="assigned-label"><i>✓</i> {{ order.delivery.deliveryManName }}</span>
-                  <small>Delivery {{ order.delivery.status }}</small>
-                } @else if (order.status.toLowerCase() !== 'cancelled') {
-                  <button class="assign" type="button" (click)="openAssignment(order)">
-                    Assign partner <span>↗</span>
-                  </button>
-                } @else {
-                  <span class="not-available">Not deliverable</span>
-                }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="orders-panel deliveries-panel">
+    <div class="toolbar">
+      <div class="section-title">
+        <span class="section-kicker">DELIVERY MANAGEMENT</span>
+        <h2>Independent delivery tasks <span class="result-count">{{ deliveries().length }}</span></h2>
+        <p>Create a delivery when food is ready, find a deliveryman, then track its progress.</p>
+      </div>
+      <button class="assign" type="button" (click)="openCreateDelivery()">＋ New delivery</button>
+    </div>
+
+    @if (loading()) {
+      <div class="loading-list"><div class="skeleton"></div><div class="skeleton"></div></div>
+    } @else if (!deliveries().length) {
+      <div class="empty-state">
+        <span class="empty-icon">↗</span>
+        <h3>No delivery tasks yet</h3>
+        <p>Once food is ready, create a delivery task and assign an available deliveryman.</p>
+        <button class="assign" type="button" (click)="openCreateDelivery()">Create first delivery</button>
+      </div>
+    } @else {
+      <div class="orders">
+        @for (delivery of deliveries(); track delivery.id; let i = $index) {
+          <article class="order delivery-card" [style.animation-delay.ms]="i * 45">
+            <div class="order-heading">
+              <div class="order-reference">
+                <span class="order-number">DELIVERY #{{ delivery.id }}</span>
+                <span class="order-date">{{ delivery.date | date:'MMM d, y · HH:mm' }}</span>
               </div>
+              <span class="pill" [class.status-pending]="delivery.status === 'Pending'" [class.status-cancelled]="delivery.status === 'Broken' || delivery.status === 'Cancelled'" [class.status-done]="delivery.status === 'Done'">
+                <i></i>{{ delivery.status }}
+              </span>
+            </div>
+            <div class="delivery-details">
+              <div class="customer-cell">
+                <span class="avatar">{{ delivery.deliveryManName.slice(0, 1).toUpperCase() }}</span>
+                <div><b>{{ delivery.deliveryManName }}</b><small>Assigned deliveryman</small></div>
+              </div>
+              <div class="delivery-fact"><small>Speed</small><b>{{ delivery.deliveryManSpeed }} km/h</b></div>
+              <div class="delivery-fact"><small>Delivery fee</small><b>{{ delivery.deliveryPrice | number:'1.2-2' }} €</b></div>
+              @if (delivery.status === 'Pending') {
+                <div class="delivery-controls">
+                  <button type="button" class="finish-button" (click)="finishDelivery(delivery, 'Done')" [disabled]="updatingDeliveryId() !== null">{{ updatingDeliveryId() === delivery.id ? 'Saving…' : 'Mark done' }}</button>
+                  <button type="button" class="secondary-action" (click)="finishDelivery(delivery, 'Broken')" [disabled]="updatingDeliveryId() !== null">Broken</button>
+                  <button type="button" class="secondary-action" (click)="finishDelivery(delivery, 'Cancelled')" [disabled]="updatingDeliveryId() !== null">Cancel</button>
+                </div>
+              } @else {
+                <span class="delivery-closed">Delivery closed</span>
+              }
             </div>
           </article>
         }
@@ -144,37 +180,27 @@
   </section>
 </section>
 
-@if (selectedOrder(); as order) {
+@if (assignmentDialogOpen()) {
   <div class="backdrop" (click)="closeDialog()">
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="assignment-title" (click)="$event.stopPropagation()">
       <header class="modal-header">
         <div>
-          <span class="eyebrow"><span class="eyebrow-dot"></span> ORDER #{{ order.id }}</span>
-          <h2 id="assignment-title">Choose a delivery partner</h2>
-          <p>Find an available partner and compare speed and delivery fees.</p>
+          <span class="eyebrow"><span class="eyebrow-dot"></span> NEW DELIVERY TASK</span>
+          <h2 id="assignment-title">Find a deliveryman</h2>
+          <p>This creates a standalone delivery. It is not linked to any order.</p>
         </div>
         <button class="close" type="button" (click)="closeDialog()" aria-label="Close dialog">×</button>
       </header>
 
-      <div class="assignment-order">
-        <span class="assignment-order-icon">▤</span>
-        <div><small>ASSIGNING DELIVERY FOR</small><b>{{ order.clientName }}</b></div>
-        <strong>{{ order.totalPrice | number:'1.2-2' }} €</strong>
-      </div>
-
       <label class="partner-search">
         <span aria-hidden="true">⌕</span>
-        <input type="search" placeholder="Search delivery partners by name…" [ngModel]="search()" (ngModelChange)="onDeliverySearchChange($event)" aria-label="Search delivery partners">
+        <input type="search" placeholder="Search deliverymen by name…" [ngModel]="deliverySearch()" (ngModelChange)="onDeliverySearchChange($event)" aria-label="Search deliverymen">
       </label>
 
       @if (searching()) {
-        <div class="partner-loading"><span class="spinner"></span> Finding available partners…</div>
+        <div class="partner-loading"><span class="spinner"></span> Finding available deliverymen…</div>
       } @else if (!deliveryMen().length) {
-        <div class="partner-empty">
-          <span>⌕</span>
-          <b>No available partners found</b>
-          <small>Try another name or check again later.</small>
-        </div>
+        <div class="partner-empty"><span>⌕</span><b>No available deliverymen found</b><small>Try another name or check again later.</small></div>
       } @else {
         <div class="partners">
           @for (man of deliveryMen(); track man.id) {
@@ -185,14 +211,14 @@
                 <small>{{ man.speed }} km/h <i>·</i> {{ man.activeDeliveries }} active deliveries</small>
               </div>
               <div class="partner-price"><b>{{ man.price | number:'1.2-2' }} €</b><small>delivery fee</small></div>
-              <button type="button" (click)="assign(man)" [disabled]="assigning() !== null">
-                {{ assigning() === order.id ? 'Assigning…' : 'Select partner' }}
+              <button type="button" (click)="createDelivery(man)" [disabled]="creating()">
+                {{ creating() ? 'Creating…' : 'Assign & create' }}
               </button>
             </article>
           }
         </div>
       }
-      <p class="modal-footnote"><span>ⓘ</span> Only available delivery partners below their active-delivery limit are listed.</p>
+      <p class="modal-footnote"><span>ⓘ</span> A new delivery starts with Pending status. Mark it Done, Broken, or Cancelled when its lifecycle ends.</p>
     </section>
   </div>
 }
