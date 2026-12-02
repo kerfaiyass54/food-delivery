@@ -15,6 +15,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddControllers();
+builder.Services.AddHostedService<AgentKafkaBridgeService>();
 builder.Services.AddDbContext<FoodDeliveryDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddCors(options =>
 {
