@@ -17,8 +17,8 @@ env:
   NODE_VERSION: "22"
 
 jobs:
-  database-validation:
-    name: Validate PostgreSQL, MongoDB and Elasticsearch
+  postgres-validation:
+    name: Validate PostgreSQL schema and SQL
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -34,28 +34,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
-      mongodb:
-        image: mongo:8
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-      elasticsearch:
-        image: docker.elastic.co/elasticsearch/elasticsearch:8.17.2
-        env:
-          discovery.type: single-node
-          xpack.security.enabled: "false"
-          ES_JAVA_OPTS: "-Xms512m -Xmx512m"
-        ports:
-          - 9200:9200
-        options: >-
-          --health-cmd "curl -fsS http://localhost:9200/_cluster/health"
-          --health-interval 10s
-          --health-timeout 10s
-          --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
@@ -66,7 +44,7 @@ jobs:
         run: |
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE USER fooddelivery WITH PASSWORD 'fooddelivery';"
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE fooddelivery OWNER fooddelivery;"
-      - name: Validate PostgreSQL schema, seed data, indexes and constraints
+      - name: Validate schema, seed data, indexes and constraints
         working-directory: food-database
         env:
           PGHOST: localhost
@@ -76,7 +54,22 @@ jobs:
           FOODDELIVERY_DB_USER: fooddelivery
           FOODDELIVERY_DB_NAME: fooddelivery
         run: sh scripts/initialize.sh
-      - name: Validate MongoDB commands and basic CRUD
+
+  mongodb-validation:
+    name: Validate MongoDB commands
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:8
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Validate MongoDB connectivity, indexes and CRUD
         run: |
           docker exec "$(docker ps -q --filter ancestor=mongo:8 | head -n 1)" mongosh "mongodb://localhost:27017/food_delivery_ci" --quiet --eval '
             const result = db.runCommand({ ping: 1 });
@@ -91,16 +84,39 @@ jobs:
             db.ci_validation.drop();
             print("MongoDB command validation passed");
           '
-      - name: Validate Elasticsearch query and index commands
+
+  elasticsearch-validation:
+    name: Validate Elasticsearch commands
+    runs-on: ubuntu-latest
+    services:
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:8.17.2
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: "false"
+          ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd "curl -fsS http://localhost:9200/_cluster/health"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 20
+    steps:
+      - name: Validate Elasticsearch index and query DSL
         run: |
           curl --fail --silent --show-error http://localhost:9200/
-          curl --fail --silent --show-error -X PUT http://localhost:9200/ci-validation             -H 'Content-Type: application/json'             -d '{"mappings":{"properties":{"reference":{"type":"keyword"},"status":{"type":"keyword"}}}}'
-          curl --fail --silent --show-error -X POST 'http://localhost:9200/ci-validation/_validate/query?explain=true'             -H 'Content-Type: application/json'             -d '{"query":{"bool":{"filter":[{"term":{"status":"validated"}}]}}}'
+          curl --fail --silent --show-error -X PUT http://localhost:9200/ci-validation \
+            -H 'Content-Type: application/json' \
+            -d '{"mappings":{"properties":{"reference":{"type":"keyword"},"status":{"type":"keyword"}}}}'
+          curl --fail --silent --show-error -X POST 'http://localhost:9200/ci-validation/_validate/query?explain=true' \
+            -H 'Content-Type: application/json' \
+            -d '{"query":{"bool":{"filter":[{"term":{"status":"validated"}}]}}}'
           curl --fail --silent --show-error -X DELETE http://localhost:9200/ci-validation
 
   dotnet-build:
     name: Build .NET - ${{ matrix.service }}
-    needs: database-validation
+    needs: [postgres-validation, mongodb-validation, elasticsearch-validation]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
