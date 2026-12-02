@@ -16,6 +16,8 @@ def kafka_security_options() -> dict:
         protocol = "PLAINTEXT"
 
     protocol = protocol.upper()
+    if environment == "production" and protocol not in {"SASL_SSL", "SSL"}:
+        raise RuntimeError("Production Kafka connections must use TLS (SASL_SSL or SSL).")
     options = {"security_protocol": protocol}
     if protocol.startswith("SASL"):
         mechanism = os.getenv("KAFKA_SASL_MECHANISM")
