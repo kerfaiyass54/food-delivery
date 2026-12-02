@@ -33,7 +33,7 @@ def analyse_patterns(points: list[dict], segments: list[dict], metrics: dict) ->
                     "distance_m": round(float(features[index][1]), 2),
                     "model_score": round(float(scores[index]), 4),
                     "severity": "review",
-                    "explanation": "This segment differs from the movement pattern in this analysis window.",
+                    "explanation": "This segment differs from the other movement segments in this recorded journey.",
                 })
         insights.append({
             "kind": "ml_pattern_scan",
