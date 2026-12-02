@@ -1,0 +1,24 @@
+<main class="recommendation-page">
+  <header><span>AGENTIC KITCHEN ASSISTANT</span><h1>Discover the best meal</h1><p>Give the planning context. The agents will check the schedule, current meals, and quantities against the budget.</p></header>
+  <form class="planner-form" (ngSubmit)="submit()">
+    <label>Requested date<input type="date" name="requestedDate" [(ngModel)]="requestedDate" required /></label>
+    <label>Start time<input type="time" name="startTime" [(ngModel)]="startTime" required /></label>
+    <label>Duration (minutes)<input type="number" name="duration" min="15" max="1440" [(ngModel)]="durationMinutes" required /></label>
+    <label>People / portions<input type="number" name="people" min="1" max="500" [(ngModel)]="peopleCount" required /></label>
+    <label>Budget (€)<input type="number" name="budget" min="1" step="0.01" [(ngModel)]="budget" required /></label>
+    <label class="wide">Preferences (comma separated)<input type="text" name="preferences" [(ngModel)]="preferences" placeholder="vegetarian, no nuts, seasonal" /></label>
+    <button type="submit" [disabled]="loading()">{{ loading() ? 'Agents are working…' : 'Generate meal recommendation' }}</button>
+  </form>
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (result(); as response) {
+    <section class="recommendation-result">
+      <span>RECOMMENDATION READY</span><h2>{{ response.recommendation?.summary }}</h2>
+      <div class="result-grid">
+        <article><h3>Schedule agent</h3><pre>{{ response.schedule | json }}</pre></article>
+        <article><h3>Existing-meals agent</h3><pre>{{ response.existing_meals | json }}</pre></article>
+        <article><h3>Quantity & budget agent</h3><pre>{{ response.quantity_budget | json }}</pre></article>
+      </div>
+      <p class="review-note">This is a proposal only. Review it before creating a command through the existing order workflow.</p>
+    </section>
+  }
+</main>

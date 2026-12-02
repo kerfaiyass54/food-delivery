@@ -2,5 +2,6 @@
   "apiBaseUrl": "/api",
   "ownerId": 1,
   "chefId": 1,
-  "deliveryManId": 1
+  "deliveryManId": 1,
+  "mealRecommendationServiceUrl": "http://localhost:8016"
 }
