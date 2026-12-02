@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   DeliveryMovementAnalyticsService,
   MovementAnalysis,
@@ -11,7 +12,7 @@ import {
 @Component({
   selector: 'app-delivery-man-movement-analytics',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './delivery-man-movement-analytics.html',
   styleUrl: './delivery-man-movement-analytics.css',
 })
@@ -158,6 +159,7 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
     const sessionId = this.trackingSessionId() ?? this.activePreviousSession()?.id ?? null;
     if (!sessionId || this.stopping()) return;
     this.clearWatch();
+    await this.pointQueue;
     this.stopping.set(true);
     this.error.set('');
     try {
