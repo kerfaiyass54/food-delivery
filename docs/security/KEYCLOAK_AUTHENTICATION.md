@@ -85,4 +85,8 @@ The identity database should retain a unique mapping from Keycloak `sub` to the 
 
 Set the variables in each service's own environment or secret store. Do not commit .env files, access tokens, client secrets, private keys or production JWKS material. Local HTTP Keycloak metadata may be used only in development; production must use HTTPS. Configure CORS to allow the Authorization header, but remember CORS is not an authorization control.
 
-Kafka consumers and background workers are not protected by HTTP middleware. Secure broker access independently with TLS/SASL credentials, least-privilege ACLs, isolated topics, schema validation and trusted producer identities. Do not treat possession of a Kafka message as proof of an end-user identity.
+Kafka consumers and background workers are not protected by HTTP middleware. The .NET Confluent clients and the Python aiokafka clients now support environment-driven TLS/SASL configuration. In production, the application refuses to start Kafka clients without encrypted transport (`SASL_SSL` or `SSL`). Configure:
+- .NET: `Kafka__SecurityProtocol=SaslSsl`, `Kafka__SaslMechanism=ScramSha512` (or broker-supported mechanism), `Kafka__SaslUsername`, `Kafka__SaslPassword`, and optionally `Kafka__SslCaLocation`.
+- Python: `APP_ENV=production`, `KAFKA_SECURITY_PROTOCOL=SASL_SSL`, `KAFKA_SASL_MECHANISM=SCRAM-SHA-512`, `KAFKA_SASL_USERNAME`, `KAFKA_SASL_PASSWORD`, and optionally `KAFKA_SSL_CA_FILE`.
+
+Create broker-side least-privilege ACLs per producer/consumer identity and topic; isolate request, response and dead-letter topics; validate message schemas and reply-topic allowlists. Kafka transport authentication proves the service identity, not the end-user identity. Preserve signed user context only when a consumer genuinely needs delegated user authorization; never treat arbitrary message fields such as `clientId` or `ownerId` as proof of identity.
