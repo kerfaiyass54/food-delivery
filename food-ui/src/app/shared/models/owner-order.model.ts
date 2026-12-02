@@ -2,7 +2,6 @@ export interface OwnerOrderLine {
   productId: number;
   productName: string;
   quantity: number;
-  unitPrice: number;
 }
 
 export interface OwnerDelivery {
@@ -16,14 +15,12 @@ export interface OwnerDelivery {
 
 export interface OwnerOrder {
   id: number;
+  clientId: number;
+  chefId: number;
   date: string;
   time: string;
-  status: string;
-  clientId: number;
-  clientName: string;
-  chefId: number;
-  chefName: string;
   totalPrice: number;
+  status: string;
   products: OwnerOrderLine[];
   delivery: OwnerDelivery | null;
 }
@@ -33,5 +30,4 @@ export interface DeliveryManSearchResult {
   name: string;
   speed: number;
   price: number;
-  activeDeliveries: number;
 }
