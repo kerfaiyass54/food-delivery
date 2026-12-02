@@ -51,10 +51,22 @@ async def search_movement_events(
     delivery_man_id: int,
     from_date: datetime | None = None,
     to_date: datetime | None = None,
+    latitude: float | None = Query(default=None, ge=-90, le=90),
+    longitude: float | None = Query(default=None, ge=-180, le=180),
+    radius_m: int = Query(default=500, ge=1, le=50000),
     size: int = Query(default=250, ge=1, le=1000),
 ):
+    if (latitude is None) != (longitude is None):
+        raise HTTPException(status_code=422, detail="Provide both latitude and longitude for a geographic search.")
     es: AsyncElasticsearch = get_elasticsearch()
     filters: list[dict] = [{"term": {"delivery_man_id": delivery_man_id}}]
+    if latitude is not None and longitude is not None:
+        filters.append({
+            "geo_distance": {
+                "distance": f"{radius_m}m",
+                "location": {"lat": latitude, "lon": longitude},
+            }
+        })
     time_range: dict = {}
     if from_date:
         time_range["gte"] = from_date.isoformat()
