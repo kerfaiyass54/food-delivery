@@ -42,3 +42,8 @@
 .delivery-price-editor button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:32px; padding:0 11px; border:0; border-radius:8px; background:#e9f5ef; color:#348568; font-size:8px; font-weight:800; cursor:pointer; }
 .delivery-price-editor button:disabled { opacity:.5; cursor:wait; }
 .delivery-price-editor small { color:#9aa7b6; font-size:7px; }
+
+.delivery-header-actions { display:flex; align-items:center; gap:9px; }
+.movement-shortcut { display:flex; align-items:center; gap:6px; padding:8px 11px; border:1px solid #dfe8f1; border-radius:99px; background:#fff; color:#5f83a8; font-size:8px; font-weight:800; text-decoration:none; transition:transform .2s,box-shadow .2s; }
+.movement-shortcut:hover { transform:translateY(-2px); box-shadow:0 6px 15px #35577a15; }
+@media(max-width:620px) { .delivery-header-actions { align-items:flex-end; flex-direction:column; gap:6px; } .movement-shortcut { font-size:7px; padding:6px 8px; } }
