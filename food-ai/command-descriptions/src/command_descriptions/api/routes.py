@@ -5,8 +5,8 @@ from .schemas import CommandDescriptionResponse, SubmitDescriptionRequest
 
 router = APIRouter(prefix="/api/v1", tags=["command-descriptions"])
 
-@router.post("/commands/{command_id}/description", response_model=CommandDescriptionResponse,
-             status_code=status.HTTP_201_CREATED)
+@router.put("/commands/{command_id}/description", response_model=CommandDescriptionResponse,
+            status_code=status.HTTP_200_OK)
 async def submit_description(command_id: int, payload: SubmitDescriptionRequest,
                               service: CommandDescriptionService = Depends(get_command_description_service)):
     if command_id <= 0:
