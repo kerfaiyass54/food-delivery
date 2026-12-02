@@ -76,9 +76,9 @@ def analytics_by_type(request: Request) -> dict:
 
 @router.get("/api/v1/search")
 def search_products(
+    request: Request,
     q: str = Query(min_length=1, max_length=120),
     limit: int = Query(default=20, ge=1, le=100),
-    request: Request = None,
 ) -> dict:
     require_role(request, "admin", "owner")
     return {"items": _query_use_case().search(q, limit)}
