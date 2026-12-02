@@ -6,6 +6,7 @@ from chef_recommendations.application.recommend_products import RecommendProduct
 from chef_recommendations.domain.models import ChefProfile, ProductCandidate
 from chef_recommendations.infrastructure.datasets.foodcom import load_foodcom_recipes
 from chef_recommendations.infrastructure.ml.foodcom_model import FoodComRecipeModel
+from chef_recommendations.infrastructure.ml.product_model import ProductContentModel
 
 
 def candidate(product_id: int, chef_id: int, name: str, speciality: str, demand: int) -> ProductCandidate:
@@ -106,3 +107,17 @@ def test_foodcom_model_fit_recommend_and_persist(tmp_path: Path):
     model.save(artifact)
     restored = FoodComRecipeModel.load(artifact)
     assert restored.recommend("Italian tomato pasta", limit=2)[0]["external_recipe_id"] == 1
+
+
+
+def test_local_product_content_model_uses_sparse_similarity_and_reuses_catalogue():
+    products = [
+        candidate(1, 10, "Tomato basil pasta", "Italian cuisine", 5),
+        candidate(2, 20, "Chocolate cake", "Pastry", 3),
+    ]
+    model = ProductContentModel()
+    assert model.fit_if_changed(products) is True
+    scores = model.similarities("Italian pasta")
+    assert len(scores) == 2
+    assert scores[0] > scores[1]
+    assert model.fit_if_changed(products) is False
