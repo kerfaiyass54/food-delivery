@@ -1,9 +1,11 @@
+import logging
 from uuid import uuid4
 
 from elasticsearch import Elasticsearch, helpers
 
 from food_intelligence.config import get_settings
 
+logger = logging.getLogger(__name__)
 
 MAPPING = {
     "properties": {
@@ -84,7 +86,10 @@ class ElasticsearchAnalyticsRepository:
         # The alias now points at the new complete snapshot. Cleanup failure must
         # never delete the live index or turn a successful swap into a failed rebuild.
         for old_index in existing:
-            self._client.indices.delete(index=old_index, ignore_unavailable=True)
+            try:
+                self._client.indices.delete(index=old_index, ignore_unavailable=True)
+            except Exception:
+                logger.warning("Could not clean up previous analytics index %s", old_index, exc_info=True)
         return succeeded
 
     def _search(self, **kwargs) -> dict:
