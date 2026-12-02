@@ -78,7 +78,7 @@ jobs:
         run: sh scripts/initialize.sh
       - name: Validate MongoDB commands and basic CRUD
         run: |
-          mongosh "mongodb://localhost:27017/food_delivery_ci" --quiet --eval '
+          docker exec "$(docker ps -q --filter ancestor=mongo:8 | head -n 1)" mongosh "mongodb://localhost:27017/food_delivery_ci" --quiet --eval '
             const result = db.runCommand({ ping: 1 });
             if (result.ok !== 1) quit(1);
             db.ci_validation.createIndex({ reference: 1 }, { unique: true });
@@ -95,7 +95,7 @@ jobs:
         run: |
           curl --fail --silent --show-error http://localhost:9200/
           curl --fail --silent --show-error -X PUT http://localhost:9200/ci-validation             -H 'Content-Type: application/json'             -d '{"mappings":{"properties":{"reference":{"type":"keyword"},"status":{"type":"keyword"}}}}'
-          curl --fail --silent --show-error -X POST 'http://localhost:9200/ci-validation/_validate/query?explain=true'             -H 'Content-Type: application/json'             -d '{"query":{"bool":{"filter":[{"term":{"status":"validated"}}]}}'
+          curl --fail --silent --show-error -X POST 'http://localhost:9200/ci-validation/_validate/query?explain=true'             -H 'Content-Type: application/json'             -d '{"query":{"bool":{"filter":[{"term":{"status":"validated"}}]}}}'
           curl --fail --silent --show-error -X DELETE http://localhost:9200/ci-validation
 
   dotnet-build:
@@ -198,7 +198,7 @@ jobs:
           fi
       - name: Compile service
         working-directory: ${{ matrix.path }}
-        run: python -m compileall -q src app
+        run: python -m compileall -q .
 
   dotnet-tests:
     name: Test .NET - ${{ matrix.service }}
