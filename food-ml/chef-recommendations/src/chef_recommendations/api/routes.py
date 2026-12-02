@@ -55,9 +55,10 @@ def chef_suggestions(
     chef = repository.get_chef(chef_id)
     if chef is None:
         raise HTTPException(status_code=404, detail="Chef not found")
-    candidates = get_catalogue_cache().list_candidates()
+    catalogue = get_catalogue_cache()
+    candidates = catalogue.list_candidates()
     content_model = get_product_content_model()
-    content_model.fit_if_changed(candidates)
+    content_model.fit_if_changed(candidates, revision=catalogue.revision)
     similarities = content_model.similarities(chef.speciality)
     recommendations = get_product_recommender().execute(
         chef, candidates, limit, similarities=similarities
