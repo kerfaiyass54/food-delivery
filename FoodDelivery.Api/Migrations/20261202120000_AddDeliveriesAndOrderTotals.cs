@@ -110,6 +110,9 @@ public partial class AddDeliveriesAndOrderTotals : Migration
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.DropIndex(name: "IX_Orders_ClientId_Date", table: "Orders");
+        migrationBuilder.DropIndex(name: "IX_Orders_ChefId_Date", table: "Orders");
+
         migrationBuilder.DeleteData(
             table: "DeliveryMen",
             keyColumn: "Id",
