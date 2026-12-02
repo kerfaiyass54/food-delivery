@@ -1,0 +1,165 @@
+<main class="movement-page">
+  <header class="movement-topbar">
+    <a class="movement-brand" routerLink="/delivery-man/commands">
+      <span class="brand-mark"><i class="bi bi-compass-fill"></i></span>
+      <span><b>ROUTE<span>FLOW</span></b><small>DELIVERY INTELLIGENCE</small></span>
+    </a>
+    <nav class="movement-nav">
+      <a routerLink="/delivery-man/commands"><i class="bi bi-grid"></i> Command desk</a>
+      <a class="active" routerLink="/delivery-man/movement-analytics"><i class="bi bi-geo-alt"></i> Movement analytics</a>
+    </nav>
+    <span class="privacy-chip"><i class="bi bi-shield-check"></i> Private tracking</span>
+  </header>
+
+  <section class="movement-hero">
+    <div>
+      <span class="eyebrow"><i></i> YOUR PERFORMANCE, IN CONTEXT</span>
+      <h1>Know every<br/><em>kilometre.</em></h1>
+      <p>Understand your routes, movement patterns and delivery history with geospatial intelligence.</p>
+    </div>
+    <div class="hero-orbit" aria-hidden="true">
+      <span class="orbit orbit-one"></span><span class="orbit orbit-two"></span>
+      <i class="bi bi-geo-alt-fill"></i><b>LIVE<br/>ROUTE</b>
+    </div>
+  </section>
+
+  @if (error()) { <div class="movement-alert" role="alert"><i class="bi bi-exclamation-circle"></i><span>{{ error() }}</span><button type="button" (click)="load()">Retry</button></div> }
+  @if (info()) { <div class="movement-notice" role="status"><i class="bi bi-check-circle"></i>{{ info() }}</div> }
+
+  @if (loading()) {
+    <section class="movement-loading"><span></span><b>Preparing your movement workspace</b><small>Loading assigned commands and route history…</small></section>
+  } @else {
+    <section class="movement-kpis">
+      <article class="kpi-card"><span class="kpi-icon mint"><i class="bi bi-signpost-split"></i></span><div><b>{{ overview()?.total_distance_km | number:'1.1-2' }} <small>km</small></b><span>RECORDED DISTANCE</span></div><i class="kpi-decoration bi bi-activity"></i></article>
+      <article class="kpi-card"><span class="kpi-icon blue"><i class="bi bi-speedometer2"></i></span><div><b>{{ overview()?.average_speed_kmh | number:'1.1-1' }} <small>km/h</small></b><span>AVERAGE MOVING SPEED</span></div><i class="kpi-decoration bi bi-speedometer"></i></article>
+      <article class="kpi-card"><span class="kpi-icon amber"><i class="bi bi-stopwatch"></i></span><div><b>{{ formatMinutes(overview()?.total_active_minutes ?? 0) }}</b><span>ACTIVE MOVEMENT TIME</span></div><i class="kpi-decoration bi bi-clock-history"></i></article>
+      <article class="kpi-card"><span class="kpi-icon violet"><i class="bi bi-box-seam"></i></span><div><b>{{ overview()?.assignment_count ?? 0 }}</b><span>RELATED DELIVERIES</span></div><i class="kpi-decoration bi bi-layers"></i></article>
+    </section>
+
+    <section class="movement-main-grid">
+      <article class="panel tracking-panel">
+        <div class="panel-heading"><div><span class="eyebrow">ON-DELIVERY GPS</span><h2>Journey recorder</h2></div><span class="recorder-status" [class.recording]="trackingSessionId()"><i></i>{{ trackingSessionId() ? 'RECORDING' : 'STANDBY' }}</span></div>
+        <p class="panel-copy">Choose one of your assigned deliveries. Your browser asks for location permission only when you start.</p>
+
+        @if (activePreviousSession() && !trackingSessionId()) {
+          <div class="resume-warning"><i class="bi bi-pause-circle"></i><div><b>Previous session still open</b><small>Delivery #{{ activePreviousSession()?.delivery_id }} · Tracking is not resumed automatically.</small></div><button type="button" [disabled]="stopping()" (click)="stopTracking()">{{ stopping() ? 'Closing…' : 'Stop session' }}</button></div>
+        }
+
+        <label class="field-label" for="delivery-select">ASSIGNED DELIVERY</label>
+        <select id="delivery-select" class="delivery-select" [value]="selectedDeliveryId() ?? ''" (change)="selectDelivery($any($event.target).value)" [disabled]="!!trackingSessionId() || pendingAssignments().length === 0">
+          <option value="">Choose an active assignment</option>
+          @for (assignment of pendingAssignments(); track assignment.delivery_id) {
+            <option [value]="assignment.delivery_id">Delivery #{{ assignment.delivery_id }} · Command #{{ assignment.order_id }}</option>
+          }
+        </select>
+        <div class="tracking-consent"><i class="bi bi-shield-lock"></i><span>Location is collected only during a session you start. Leaving this page stops the active session.</span></div>
+        @if (!trackingSessionId()) {
+          <button class="start-tracking" type="button" [disabled]="!selectedDeliveryId() || starting() || !!activePreviousSession()" (click)="startTracking()">
+            <i class="bi bi-broadcast-pin"></i>{{ starting() ? 'Starting secure session…' : 'Start journey tracking' }}
+          </button>
+        } @else {
+          <button class="stop-tracking" type="button" [disabled]="stopping()" (click)="stopTracking()">
+            <i class="bi bi-stop-circle"></i>{{ stopping() ? 'Saving journey…' : 'Stop tracking & analyse' }}
+          </button>
+        }
+        <div class="gps-state" [class.gps-live]="trackingSessionId()"><span></span>{{ locationMessage() }}</div>
+        <div class="recorder-foot"><span><i class="bi bi-database-check"></i> PostgreSQL history</span><span><i class="bi bi-search"></i> Elasticsearch events</span></div>
+      </article>
+
+      <article class="panel route-panel">
+        <div class="panel-heading"><div><span class="eyebrow">GEOSPATIAL VIEW</span><h2>Latest route trace</h2></div><span class="map-label"><i class="bi bi-crosshair"></i> GPS coordinates</span></div>
+        @if (routeCoordinates().length > 0) {
+          <div class="route-canvas">
+            <svg viewBox="0 0 760 320" role="img" aria-label="Recorded GPS route trace">
+              <defs>
+                <pattern id="route-grid" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M 38 0 L 0 0 0 38" fill="none" stroke="#dce8e7" stroke-width="1"/></pattern>
+                <linearGradient id="route-line" x1="0" x2="1"><stop offset="0%" stop-color="#4bbd99"/><stop offset="100%" stop-color="#5487d9"/></linearGradient>
+                <filter id="route-glow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              </defs>
+              <rect width="760" height="320" rx="18" fill="#f3f8f6"/>
+              <rect width="760" height="320" rx="18" fill="url(#route-grid)"/>
+              <path d="M-20 240 C120 190 170 280 300 210 S510 100 790 140" stroke="#e1e9e7" stroke-width="18" fill="none"/>
+              <path d="M80 -20 C140 90 240 110 340 350 M500 -20 C470 80 560 200 650 350" stroke="#e7eeeb" stroke-width="12" fill="none"/>
+              <polyline [attr.points]="routeSvgPoints()" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline [attr.points]="routeSvgPoints()" fill="none" stroke="url(#route-line)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)"/>
+              @if (routeSvgPoints()) {
+                <circle [attr.cx]="routeSvgPoints().split(' ')[0].split(',')[0]" [attr.cy]="routeSvgPoints().split(' ')[0].split(',')[1]" r="8" fill="#40ad87" stroke="#fff" stroke-width="4"/>
+                <circle [attr.cx]="routeSvgPoints().split(' ').at(-1)?.split(',')[0]" [attr.cy]="routeSvgPoints().split(' ').at(-1)?.split(',')[1]" r="8" fill="#557ed0" stroke="#fff" stroke-width="4"/>
+              }
+            </svg>
+            <div class="map-legend"><span><i class="start-dot"></i> START</span><span><i class="end-dot"></i> LAST GPS POINT</span></div>
+          </div>
+          <div class="route-caption"><span><i class="bi bi-signpost"></i> Delivery #{{ overview()?.latest_route?.delivery_id ?? analysis()?.delivery_man_id }}</span><span>{{ currentMetrics()?.point_count ?? 0 }} GPS points</span></div>
+        } @else {
+          <div class="route-empty"><span><i class="bi bi-map"></i></span><b>No recorded route yet</b><small>Start a delivery journey to build your first GPS trace.</small></div>
+        }
+      </article>
+    </section>
+
+    <section class="movement-insights-grid">
+      <article class="panel performance-panel">
+        <div class="panel-heading"><div><span class="eyebrow">TRIP PERFORMANCE</span><h2>Movement breakdown</h2></div><span class="soft-tag">Recorded data</span></div>
+        <div class="performance-stats">
+          <div><b>{{ currentMetrics()?.path_distance_km ?? 0 | number:'1.2-2' }} <small>km</small></b><span>PATH DISTANCE</span></div>
+          <div><b>{{ currentMetrics()?.route_efficiency_pct ?? 0 | number:'1.0-1' }}<small>%</small></b><span>STRAIGHT-LINE RATIO</span></div>
+          <div><b>{{ currentMetrics()?.stop_count ?? overview()?.total_stops ?? 0 }}</b><span>STATIONARY PERIODS</span></div>
+          <div><b>{{ formatMinutes(currentMetrics()?.idle_duration_minutes ?? overview()?.total_idle_minutes ?? 0) }}</b><span>LOW-MOVEMENT TIME</span></div>
+        </div>
+        <div class="distance-chart">
+          <div class="chart-heading"><b>Recent journeys</b><small>Distance in kilometres</small></div>
+          @for (session of overview()?.recent_sessions?.slice(0, 6); track session.id) {
+            <div class="distance-row"><span>DELIVERY #{{ session.delivery_id }}</span><div class="distance-track"><i [style.width.%]="sessionBarWidth(session.metrics.path_distance_km)"></i></div><b>{{ session.metrics.path_distance_km | number:'1.1-2' }} km</b></div>
+          } @empty {
+            <div class="chart-empty">Journey history will appear here after your first tracked delivery.</div>
+          }
+        </div>
+      </article>
+
+      <article class="panel ai-panel">
+        <div class="panel-heading"><div><span class="eyebrow">MACHINE-LEARNING REVIEW</span><h2>AI movement insights</h2></div><span class="ai-mark"><i class="bi bi-stars"></i> AI</span></div>
+        <p class="panel-copy">Isolation Forest looks for unusual movement segments in your own recorded history. Results are exploratory signals, not proof of an issue.</p>
+        <div class="analysis-controls">
+          <label for="analysis-period">ANALYSIS WINDOW</label>
+          <select id="analysis-period" [value]="selectedDays()" (change)="selectDays($any($event.target).value)">
+            <option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+          </select>
+          <button type="button" [disabled]="analysing() || (overview()?.recorded_sessions ?? 0) === 0" (click)="runAnalysis()"><i class="bi bi-stars"></i>{{ analysing() ? 'Analysing…' : 'Run AI analysis' }}</button>
+        </div>
+        @if (analysis(); as report) {
+          <div class="ai-result-head"><span><i class="bi bi-check2-circle"></i> Analysis saved</span><small>{{ report.anomalies.length }} potential outliers</small></div>
+          <div class="ai-insights">
+            @for (insight of report.insights; track insight.kind + insight.title) {
+              <div class="ai-insight"><span><i class="bi" [class.bi-activity]="insight.kind === 'ml_pattern_scan'" [class.bi-info-circle]="insight.kind !== 'ml_pattern_scan'"></i></span><div><b>{{ insight.title }}</b><small>{{ insight.detail }}</small></div></div>
+            }
+          </div>
+          @if (report.anomalies.length > 0) {
+            <div class="anomaly-list"><b>Segments worth reviewing</b>
+              @for (anomaly of report.anomalies.slice(0, 4); track anomaly.captured_at) {
+                <div><span><i class="bi bi-exclamation-circle"></i> {{ anomaly.speed_kmh | number:'1.0-1' }} km/h</span><small>{{ anomaly.captured_at | date:'MMM d, HH:mm' }}</small></div>
+              }
+            </div>
+          }
+        } @else {
+          <div class="ai-placeholder"><i class="bi bi-stars"></i><span>Run an analysis to discover patterns in your recorded trips.</span></div>
+        }
+      </article>
+    </section>
+
+    <section class="panel assignments-panel">
+      <div class="panel-heading"><div><span class="eyebrow">COMMAND CONTEXT</span><h2>Deliveries connected to you</h2></div><span class="soft-tag">{{ overview()?.assignments?.length ?? 0 }} assignments</span></div>
+      <p class="panel-copy">Assigned, completed and cancelled deliveries are shown here. A planned assignment is not treated as a journey until GPS points are recorded.</p>
+      <div class="assignment-table-wrap">
+        <table class="assignment-table">
+          <thead><tr><th>DELIVERY / COMMAND</th><th>DELIVERY STATUS</th><th>ORDER STATUS</th><th>REQUESTED TIME</th><th>TRACKED SESSIONS</th></tr></thead>
+          <tbody>
+            @for (assignment of overview()?.assignments ?? []; track assignment.delivery_id) {
+              <tr><td><b>#{{ assignment.delivery_id }}</b><small>Command #{{ assignment.order_id }}</small></td><td><span class="table-status" [class.status-done]="assignment.delivery_status.toLowerCase() === 'done'">{{ assignment.delivery_status }}</span></td><td>{{ assignment.order_status }}</td><td>{{ assignment.order_time }}</td><td>{{ assignment.movement_sessions }}</td></tr>
+            } @empty {
+              <tr><td colspan="5" class="table-empty">No deliveries are currently associated with this profile.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</main>
