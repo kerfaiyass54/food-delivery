@@ -20,13 +20,15 @@ public sealed class EventRecommendationsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> RequestSuggestions(int clientId,
-        [FromBody] EventRecommendationRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> RequestSuggestions(int clientId, CancellationToken cancellationToken)
     {
-        if (!await _db.Clients.AnyAsync(x => x.Id == clientId, cancellationToken))
+        var client = await _db.Clients.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == clientId, cancellationToken);
+        if (client is null)
             return NotFound(new ProblemDetails { Title = "Client not found." });
 
-        await _recommendations.PublishRequestAsync(clientId, request, cancellationToken);
+        await _recommendations.PublishRequestAsync(
+            client.Id, client.Budget, client.City, cancellationToken);
         return Accepted(new
         {
             clientId,
