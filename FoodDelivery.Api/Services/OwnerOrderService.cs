@@ -11,7 +11,7 @@ public sealed class OwnerOrderService : IOwnerOrderService
 
     public OwnerOrderService(FoodDeliveryDbContext db) => _db = db;
 
-    public async Task<ServiceResult<IReadOnlyList<OwnerOrderDto>>> GetRestaurantOrdersAsync(
+    public async Task<ServiceResult<IReadOnlyList<OrderDto>>> GetRestaurantOrdersAsync(
         int ownerId, string? status, CancellationToken ct)
     {
         var restaurantId = await _db.Restaurants
@@ -20,25 +20,22 @@ public sealed class OwnerOrderService : IOwnerOrderService
             .SingleOrDefaultAsync(ct);
 
         if (restaurantId is null)
-            return ServiceResult<IReadOnlyList<OwnerOrderDto>>.Missing();
+            return ServiceResult<IReadOnlyList<OrderDto>>.Missing();
 
         var query = _db.Orders.AsNoTracking()
             .Where(x => x.Chef.RestaurantId == restaurantId.Value)
-            .Include(x => x.Client)
-            .Include(x => x.Chef)
             .Include(x => x.Products).ThenInclude(x => x.Product)
-            .Include(x => x.Delivery).ThenInclude(x => x!.DeliveryMan)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status))
         {
             if (!Enum.TryParse<OrderStatus>(status, true, out var parsed))
-                return ServiceResult<IReadOnlyList<OwnerOrderDto>>.Invalid("Unknown order status.");
+                return ServiceResult<IReadOnlyList<OrderDto>>.Invalid("Unknown order status.");
 
             query = query.Where(x => x.Status == parsed);
         }
 
         var rows = await query.OrderByDescending(x => x.Date).Take(200).ToListAsync(ct);
-        return ServiceResult<IReadOnlyList<OwnerOrderDto>>.Success(rows.Select(OwnerOrderDto.From).ToArray());
+        return ServiceResult<IReadOnlyList<OrderDto>>.Success(rows.Select(OrderDto.From).ToArray());
     }
 }
