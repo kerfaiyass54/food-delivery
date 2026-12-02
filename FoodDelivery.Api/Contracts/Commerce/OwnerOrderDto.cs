@@ -9,8 +9,6 @@ public sealed record OwnerOrderDto(
     string Status,
     int ClientId,
     string ClientName,
-    int ChefId,
-    string ChefName,
     decimal TotalPrice,
     IReadOnlyList<OwnerOrderLineDto> Products)
 {
@@ -21,8 +19,6 @@ public sealed record OwnerOrderDto(
         order.Status.ToString(),
         order.ClientId,
         order.Client.Name,
-        order.ChefId,
-        order.Chef.Name,
         order.TotalPrice,
         order.Products.Select(line => new OwnerOrderLineDto(
             line.ProductId,
