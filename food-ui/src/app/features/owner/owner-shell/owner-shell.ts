@@ -18,7 +18,7 @@ export class OwnerShellComponent {
     { label: 'Candidatures', icon: 'receipt', route: '/owner/candidatures' },
     { label: 'Command descriptions', icon: 'menu', route: '/owner/command-descriptions' },
     { label: 'Orders & deliveries', icon: 'truck', route: '/owner/deliveries' },
-    { label: 'Events', icon: 'calendar', route: '/owner/events' },
+    { label: 'Event lifecycle', icon: 'calendar', route: '/owner/event-lifecycle' },
   ];
 
   constructor() { void this.data.initialize(); }
