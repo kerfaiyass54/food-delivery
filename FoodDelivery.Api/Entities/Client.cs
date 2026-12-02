@@ -13,4 +13,5 @@ public class Client
     public ClientStatus Status { get; set; } = ClientStatus.Normal;
     public ICollection<Purchase> Purchases { get; set; } = new List<Purchase>();
     public ICollection<FoodOrder> Orders { get; set; } = new List<FoodOrder>();
+    public ICollection<Ticket> Tickets { get; set; } = new List<Ticket>();
 }
