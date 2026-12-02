@@ -20,6 +20,9 @@ export class DeliveryManCommandsComponent {
   readonly activeCount = computed(() =>
     this.commands().filter(item => item.delivery.status.toLowerCase() === 'pending').length,
   );
+  readonly completedCount = computed(() =>
+    this.commands().filter(item => item.delivery.status.toLowerCase() === 'done').length,
+  );
   readonly filteredCommands = computed(() => {
     const filter = this.filter();
     if (filter === 'all') return this.commands();
