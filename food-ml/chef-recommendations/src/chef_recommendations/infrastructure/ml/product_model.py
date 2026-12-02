@@ -24,11 +24,18 @@ class ProductContentModel:
             (product.product_name, product.product_type, product.chef_speciality)
         )
 
-    def fit_if_changed(self, products: list[ProductCandidate]) -> bool:
-        fingerprint_input = "\n".join(
-            f"{item.product_id}|{self._text(item)}" for item in products
-        )
-        fingerprint = sha256(fingerprint_input.encode("utf-8")).hexdigest()
+    def fit_if_changed(
+        self,
+        products: list[ProductCandidate],
+        revision: int | None = None,
+    ) -> bool:
+        if revision is None:
+            fingerprint_input = "\n".join(
+                f"{item.product_id}|{self._text(item)}" for item in products
+            )
+            fingerprint = sha256(fingerprint_input.encode("utf-8")).hexdigest()
+        else:
+            fingerprint = f"catalogue-revision:{revision}"
         with self._lock:
             if fingerprint == self._fingerprint:
                 return False
