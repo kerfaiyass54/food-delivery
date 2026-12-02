@@ -15,7 +15,8 @@ public sealed class IdentityService : IIdentityService
     public async Task<UserResponse> CreateAsync(CreateUserRequest r, CancellationToken ct)
     {
         await EnsureDatabaseAsync(ct);
-        var id = await keycloak.CreateUserAsync(new KcUser("", r.Username, r.Email, r.FirstName, r.LastName, r.Enabled), ct);
+        ValidateRoleBindings(r.Roles ?? Array.Empty<string>(), r.ClientId, r.OwnerId, r.ChefId, r.DeliveryManId);
+        var id = await keycloak.CreateUserAsync(new KcUser("", r.Username, r.Email, r.FirstName, r.LastName, r.Enabled, BuildAttributes(r.ClientId, r.OwnerId, r.ChefId, r.DeliveryManId, r.RestaurantId)), ct);
         try {
             if (!string.IsNullOrWhiteSpace(r.TemporaryPassword)) await keycloak.SetPasswordAsync(id, r.TemporaryPassword, true, ct);
             if (r.Roles?.Count > 0) await keycloak.SetRolesAsync(id, r.Roles, ct);
@@ -39,12 +40,18 @@ public sealed class IdentityService : IIdentityService
     {
         await EnsureDatabaseAsync(ct);
         var old = await keycloak.GetUserAsync(id,ct);
-        var updated = old with { Email=r.Email, FirstName=r.FirstName, LastName=r.LastName, Enabled=r.Enabled };
+        var roles = await keycloak.GetRolesAsync(id, ct);
+        var attributes = new Dictionary<string, string[]>(old.Attributes ?? new Dictionary<string, string[]>(), StringComparer.Ordinal);
+        foreach (var attribute in BuildAttributes(r.ClientId, r.OwnerId, r.ChefId, r.DeliveryManId, r.RestaurantId))
+            attributes[attribute.Key] = attribute.Value;
+        ValidateRoleBindings(roles, ReadAttribute(attributes, "client_id"), ReadAttribute(attributes, "owner_id"),
+            ReadAttribute(attributes, "chef_id"), ReadAttribute(attributes, "delivery_man_id"));
+        var updated = old with { Email=r.Email, FirstName=r.FirstName, LastName=r.LastName, Enabled=r.Enabled, Attributes=attributes };
         await keycloak.UpdateUserAsync(updated,ct);
         try {
-            var roles=await keycloak.GetRolesAsync(id,ct);
+            var syncedRoles=await keycloak.GetRolesAsync(id,ct);
             var row=await db.Users.SingleOrDefaultAsync(x=>x.KeycloakId==id,ct) ?? new IdentityUser { KeycloakId=id };
-            Copy(updated,roles,row); row.SyncStatus="Synced"; row.UpdatedAt=DateTimeOffset.UtcNow;
+            Copy(updated,syncedRoles,row); row.SyncStatus="Synced"; row.UpdatedAt=DateTimeOffset.UtcNow;
             if(db.Entry(row).State==EntityState.Detached) db.Users.Add(row);
             await db.SaveChangesAsync(ct); return Map(row);
         } catch {
@@ -64,7 +71,13 @@ public sealed class IdentityService : IIdentityService
     }
 
     public async Task<UserResponse> RolesAsync(string id,IReadOnlyCollection<string> roles,CancellationToken ct)
-    { await keycloak.SetRolesAsync(id,roles,ct); return await GetAsync(id,ct); }
+    {
+        var user = await keycloak.GetUserAsync(id, ct);
+        ValidateRoleBindings(roles, ReadAttribute(user.Attributes, "client_id"), ReadAttribute(user.Attributes, "owner_id"),
+            ReadAttribute(user.Attributes, "chef_id"), ReadAttribute(user.Attributes, "delivery_man_id"));
+        await keycloak.SetRolesAsync(id,roles,ct);
+        return await GetAsync(id,ct);
+    }
 
     public Task PasswordAsync(string id,ChangePasswordRequest r,CancellationToken ct)
     { if(string.IsNullOrWhiteSpace(r.Password)) throw new ArgumentException("Password is required."); return keycloak.SetPasswordAsync(id,r.Password,r.Temporary,ct); }
@@ -105,6 +118,31 @@ public sealed class IdentityService : IIdentityService
         var rows=await db.Sessions.Where(x=>x.KeycloakUserId==id&&x.Status=="Active").ToListAsync(ct);
         foreach(var row in rows){row.Status="Closed";row.ClosedAt=DateTimeOffset.UtcNow;row.CloseReason="AdminLogoutAll";}
         await db.SaveChangesAsync(ct);
+    }
+
+    private static int? ReadAttribute(Dictionary<string,string[]>? attributes, string name)
+    {
+        if (attributes is null || !attributes.TryGetValue(name, out var values) || values.Length == 0)
+            return null;
+        return int.TryParse(values[0], out var value) ? value : null;
+    }
+
+    private static void ValidateRoleBindings(IReadOnlyCollection<string> roles, int? clientId, int? ownerId, int? chefId, int? deliveryManId)
+    {
+        var normalized = roles.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (normalized.Contains("client") && clientId is not > 0) throw new ArgumentException("A client role requires a valid ClientId.");
+        if (normalized.Contains("owner") && ownerId is not > 0) throw new ArgumentException("An owner role requires a valid OwnerId.");
+        if (normalized.Contains("chef") && chefId is not > 0) throw new ArgumentException("A chef role requires a valid ChefId.");
+        if (normalized.Contains("delivery-man") && deliveryManId is not > 0) throw new ArgumentException("A delivery-man role requires a valid DeliveryManId.");
+    }
+
+    private static Dictionary<string,string[]> BuildAttributes(int? clientId,int? ownerId,int? chefId,int? deliveryManId,int? restaurantId)
+    {
+        var attributes = new Dictionary<string,string[]>(StringComparer.Ordinal);
+        Add("client_id", clientId); Add("owner_id", ownerId); Add("chef_id", chefId);
+        Add("delivery_man_id", deliveryManId); Add("restaurant_id", restaurantId);
+        return attributes;
+        void Add(string name,int? value) { if (value is > 0) attributes[name] = new[] { value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) }; }
     }
 
     private async Task EnsureDatabaseAsync(CancellationToken ct)

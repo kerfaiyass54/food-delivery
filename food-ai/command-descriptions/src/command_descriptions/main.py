@@ -3,6 +3,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .security import KeycloakAuthMiddleware
+
 from .api.health import router as health_router
 from .api.routes import router as command_descriptions_router
 from .application.command_description_service import CommandDescriptionService
@@ -44,6 +46,7 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Content-Type", "Authorization"],
     )
+    application.add_middleware(KeycloakAuthMiddleware)
     application.include_router(health_router)
     application.include_router(command_descriptions_router)
     return application

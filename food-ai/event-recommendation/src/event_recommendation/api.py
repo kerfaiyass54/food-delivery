@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, Request
+from event_recommendation.security import require_resource_owner, require_role
 
 router = APIRouter()
 
@@ -8,6 +9,8 @@ async def health(request: Request):
 
 @router.get("/api/v1/clients/{client_id}/suggestions")
 async def latest_suggestions(client_id: int, request: Request, limit: int = 5):
+    require_role(request, "client")
+    require_resource_owner(request, "client_id", client_id)
     if client_id <= 0 or limit < 1 or limit > 5:
         raise HTTPException(status_code=400, detail="client_id must be positive and limit must be between 1 and 5.")
     repository = request.app.state.suggestion_repository

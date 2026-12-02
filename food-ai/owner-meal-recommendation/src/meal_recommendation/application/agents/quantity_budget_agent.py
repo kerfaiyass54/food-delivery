@@ -13,7 +13,8 @@ class QuantityBudgetAgent:
         source = await self._gateway.request(command_id, context)
         budget = Decimal(str(source.get("budget", "0")))
         remaining_budget = budget
-        remaining_portions = int(context["peopleCount"])
+        requested_portions = int(context["peopleCount"])
+        remaining_portions = requested_portions
         preferences = [value.casefold() for value in context.get("preferences", []) if value.strip()]
         products = source.get("availableProducts", [])
 
@@ -66,7 +67,7 @@ class QuantityBudgetAgent:
             "budget": float(budget),
             "currency": source.get("currency", "EUR"),
             "quantityPlan": plan,
-            "requestedPortions": portions,
+            "requestedPortions": requested_portions,
             "plannedPortions": sum(item["quantity"] for item in plan),
             "uncoveredPortions": remaining_portions,
             "estimatedTotal": float(budget - remaining_budget),

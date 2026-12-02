@@ -1,0 +1,94 @@
+name: Security validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/keycloak-authentication-authorization]
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet:
+    name: Build .NET APIs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 6.0.x
+      - name: Build FoodDelivery API
+        run: dotnet build FoodDelivery.Api/FoodDelivery.Api.csproj --configuration Release
+      - name: Build Identity API
+        run: dotnet build FoodDelivery.Identity.Api/FoodDelivery.Identity.Api.csproj --configuration Release
+
+  python:
+    name: Python tests (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: command-descriptions
+            path: food-ai/command-descriptions
+            dependency-file: pyproject.toml
+          - service: event-recommendation
+            path: food-ai/event-recommendation
+            dependency-file: pyproject.toml
+          - service: meal-planner
+            path: food-ai/meal-planner
+            dependency-file: pyproject.toml
+          - service: owner-meal-recommendation
+            path: food-ai/owner-meal-recommendation
+            dependency-file: pyproject.toml
+          - service: food-intelligence
+            path: food-analysis/food-intelligence
+            dependency-file: pyproject.toml
+          - service: restaurant-analysis
+            path: food-analysis/restaurant-analysis
+            dependency-file: pyproject.toml
+          - service: delivery-movement-analytics
+            path: delivery-movement-analytics
+            dependency-file: requirements.txt
+    defaults:
+      run:
+        working-directory: ${{ matrix.path }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: ${{ matrix.path }}/${{ matrix.dependency-file }}
+      - name: Install service and test dependencies
+        run: |
+          if [ -f requirements.txt ]; then
+            python -m pip install -r requirements.txt
+          else
+            python -m pip install -e ".[test]"
+          fi
+      - name: Run tests
+        run: |
+          if [ -d tests ] && find tests -type f -name "test_*.py" | grep -q .; then
+            python -m pytest -q
+          else
+            echo "No tests defined for this service yet."
+          fi
+
+  angular:
+    name: Build Angular frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: food-ui/package-lock.json
+      - name: Install dependencies
+        working-directory: food-ui
+        run: npm install --no-audit --no-fund
+      - name: Build frontend
+        working-directory: food-ui
+        run: npm run build

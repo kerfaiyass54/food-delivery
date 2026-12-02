@@ -1,4 +1,8 @@
+using Microsoft.AspNetCore.Authorization;
 using FoodDelivery.Api.Contracts.Candidatures;
+using FoodDelivery.Api.Data;
+using FoodDelivery.Api.Security;
+using Microsoft.EntityFrameworkCore;
 using FoodDelivery.Api.Contracts.Chefs;
 using FoodDelivery.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -6,15 +10,18 @@ using Microsoft.AspNetCore.Mvc;
 namespace FoodDelivery.Api.Controllers;
 
 [ApiController]
+[Authorize(Policy = "OwnerOnly")]
 [Route("api/restaurants/{restaurantId:int}/candidatures")]
 public sealed class RestaurantCandidaturesController : ControllerBase
 {
+    private readonly FoodDeliveryDbContext _db;
     private readonly ICandidatureService _candidatureService;
     private readonly ILogger<RestaurantCandidaturesController> _logger;
 
-    public RestaurantCandidaturesController(ICandidatureService candidatureService,
+    public RestaurantCandidaturesController(FoodDeliveryDbContext db, ICandidatureService candidatureService,
         ILogger<RestaurantCandidaturesController> logger)
     {
+        _db = db;
         _candidatureService = candidatureService;
         _logger = logger;
     }
@@ -26,6 +33,7 @@ public sealed class RestaurantCandidaturesController : ControllerBase
     public async Task<ActionResult<CandidatureDetailsDto>> Create(int restaurantId,
         [FromBody] CreateCandidatureRequest request, CancellationToken cancellationToken)
     {
+        if (!await User.CanManageRestaurantAsync(_db, restaurantId, cancellationToken)) return Forbid();
         _logger.LogInformation("Received candidature for chef {ChefId} at restaurant {RestaurantId}",
             request.ChefId, restaurantId);
         var result = await _candidatureService.CreateAsync(
@@ -45,6 +53,7 @@ public sealed class RestaurantCandidaturesController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<CandidatureDetailsDto>>> GetAll(int restaurantId,
         CancellationToken cancellationToken)
     {
+        if (!await User.CanManageRestaurantAsync(_db, restaurantId, cancellationToken)) return Forbid();
         _logger.LogInformation("Received candidature-list request for restaurant {RestaurantId}", restaurantId);
         return ControllerResultMapper.Map(this,
             await _candidatureService.GetRestaurantCandidaturesAsync(restaurantId, cancellationToken), _logger);
@@ -56,6 +65,7 @@ public sealed class RestaurantCandidaturesController : ControllerBase
     public async Task<ActionResult<CandidatureDetailsDto>> GetById(int restaurantId, int candidatureId,
         CancellationToken cancellationToken)
     {
+        if (!await User.CanManageRestaurantAsync(_db, restaurantId, cancellationToken)) return Forbid();
         _logger.LogInformation("Received lookup for candidature {CandidatureId} at restaurant {RestaurantId}",
             candidatureId, restaurantId);
         return ControllerResultMapper.Map(this,
@@ -68,6 +78,7 @@ public sealed class RestaurantCandidaturesController : ControllerBase
     public async Task<ActionResult<ChefDetailsDto>> GetChef(int restaurantId, int candidatureId,
         CancellationToken cancellationToken)
     {
+        if (!await User.CanManageRestaurantAsync(_db, restaurantId, cancellationToken)) return Forbid();
         _logger.LogInformation("Received chef lookup for candidature {CandidatureId} at restaurant {RestaurantId}",
             candidatureId, restaurantId);
         return ControllerResultMapper.Map(this,
@@ -81,6 +92,7 @@ public sealed class RestaurantCandidaturesController : ControllerBase
     public async Task<ActionResult<CandidatureDetailsDto>> Accept(int restaurantId, int candidatureId,
         CancellationToken cancellationToken)
     {
+        if (!await User.CanManageRestaurantAsync(_db, restaurantId, cancellationToken)) return Forbid();
         _logger.LogInformation("Received acceptance request for candidature {CandidatureId} at restaurant {RestaurantId}",
             candidatureId, restaurantId);
         return ControllerResultMapper.Map(this,
@@ -94,6 +106,7 @@ public sealed class RestaurantCandidaturesController : ControllerBase
     public async Task<ActionResult<CandidatureDetailsDto>> Refuse(int restaurantId, int candidatureId,
         CancellationToken cancellationToken)
     {
+        if (!await User.CanManageRestaurantAsync(_db, restaurantId, cancellationToken)) return Forbid();
         _logger.LogInformation("Received refusal request for candidature {CandidatureId} at restaurant {RestaurantId}",
             candidatureId, restaurantId);
         return ControllerResultMapper.Map(this,

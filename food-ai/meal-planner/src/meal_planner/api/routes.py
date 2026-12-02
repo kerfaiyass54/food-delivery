@@ -2,7 +2,8 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from functools import lru_cache
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from meal_planner.security import require_role
 
 from meal_planner.api.schemas import MealPlanRequest, MealPlanResponse, PlannedMealResponse
 from meal_planner.application.workflow import build_workflow
@@ -30,19 +31,20 @@ def health() -> dict:
 
 
 @router.post("/api/v1/meal-plans/preview", response_model=MealPlanResponse)
-def preview_meal_plan(request: MealPlanRequest) -> MealPlanResponse:
+def preview_meal_plan(payload: MealPlanRequest, auth_request: Request) -> MealPlanResponse:
+    require_role(auth_request, "client")
     today = datetime.now(timezone.utc).date()
-    if request.start_date < today:
+    if payload.start_date < today:
         raise HTTPException(status_code=422, detail="start_date must be today or a future date")
-    if request.start_date > today + timedelta(days=90):
+    if payload.start_date > today + timedelta(days=90):
         raise HTTPException(status_code=422, detail="start_date must be within the next 90 days")
 
     criteria = MealPlanCriteria(
-        start_date=request.start_date,
-        days=request.days,
-        budget_limit=Decimal(request.budget_limit),
-        preferred_terms=tuple(request.preferred_terms),
-        requested_time=request.requested_time,
+        start_date=payload.start_date,
+        days=payload.days,
+        budget_limit=Decimal(payload.budget_limit),
+        preferred_terms=tuple(payload.preferred_terms),
+        requested_time=payload.requested_time,
     )
     try:
         result = _meal_plan_workflow().invoke({"request": criteria, "notes": []})

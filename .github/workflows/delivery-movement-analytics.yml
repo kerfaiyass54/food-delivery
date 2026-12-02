@@ -46,6 +46,6 @@ jobs:
           cache: npm
           cache-dependency-path: food-ui/package-lock.json
       - name: Install frontend dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Build Angular application
         run: npm run build -- --configuration development

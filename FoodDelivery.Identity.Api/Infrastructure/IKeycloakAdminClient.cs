@@ -1,5 +1,5 @@
 namespace FoodDelivery.Identity.Api.Infrastructure;
-public sealed record KcUser(string Id,string Username,string Email,string FirstName,string LastName,bool Enabled);
+public sealed record KcUser(string Id,string Username,string Email,string FirstName,string LastName,bool Enabled,Dictionary<string,string[]>? Attributes=null);
 public sealed record KcSession(string Id,string UserId,string Username,string? IpAddress,long Start,long LastAccess);
 public interface IKeycloakAdminClient {
  Task<string> CreateUserAsync(KcUser user,CancellationToken ct); Task<KcUser> GetUserAsync(string id,CancellationToken ct);

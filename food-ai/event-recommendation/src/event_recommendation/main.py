@@ -8,6 +8,8 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import asyncpg
 
 from event_recommendation.api import router
+from event_recommendation.security import KeycloakAuthMiddleware
+from event_recommendation.kafka_security import kafka_security_options
 from event_recommendation.core.config import get_settings
 from event_recommendation.application.generate_suggestions import GenerateSuggestions
 from event_recommendation.application.ranking_service import EventRankingService
@@ -30,11 +32,11 @@ async def lifespan(app: FastAPI):
     await repository.ensure_indexes()
     await database.command("ping")
 
-    producer = AIOKafkaProducer(bootstrap_servers=settings.kafka_bootstrap_servers)
+    producer = AIOKafkaProducer(bootstrap_servers=settings.kafka_bootstrap_servers, **kafka_security_options())
     consumer = AIOKafkaConsumer(
         settings.kafka_request_topic, bootstrap_servers=settings.kafka_bootstrap_servers,
         group_id=settings.kafka_group_id, enable_auto_commit=False,
-        auto_offset_reset="earliest"
+        auto_offset_reset="earliest", **kafka_security_options()
     )
     await producer.start()
     try:
@@ -68,4 +70,5 @@ async def lifespan(app: FastAPI):
         await postgres.close()
 
 app = FastAPI(title="Client Event Recommendation", version="1.0.0", lifespan=lifespan)
+app.add_middleware(KeycloakAuthMiddleware)
 app.include_router(router)

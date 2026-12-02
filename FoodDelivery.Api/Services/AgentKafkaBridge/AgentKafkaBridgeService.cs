@@ -2,6 +2,7 @@ using System.Text.Json;
 using Confluent.Kafka;
 using FoodDelivery.Api.Services.AgentKafkaBridge.Contracts;
 using FoodDelivery.Api.Services.AgentKafkaBridge.Kafka;
+using FoodDelivery.Api.Security;
 
 namespace FoodDelivery.Api.Services.AgentKafkaBridge;
 
@@ -9,14 +10,16 @@ public sealed class AgentKafkaBridgeService : BackgroundService
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly IConfiguration _configuration;
+    private readonly IHostEnvironment _environment;
     private readonly AgentRequestDispatcher _dispatcher;
     private readonly IAgentResponsePublisher _publisher;
     private readonly ILogger<AgentKafkaBridgeService> _logger;
 
-    public AgentKafkaBridgeService(IConfiguration configuration, AgentRequestDispatcher dispatcher,
+    public AgentKafkaBridgeService(IConfiguration configuration, IHostEnvironment environment, AgentRequestDispatcher dispatcher,
         IAgentResponsePublisher publisher, ILogger<AgentKafkaBridgeService> logger)
     {
         _configuration = configuration;
+        _environment = environment;
         _dispatcher = dispatcher;
         _publisher = publisher;
         _logger = logger;
@@ -38,6 +41,7 @@ public sealed class AgentKafkaBridgeService : BackgroundService
             AllowAutoCreateTopics = false
         };
 
+        consumerConfig.ApplyKafkaSecurity(_configuration, _environment);
         using var consumer = new ConsumerBuilder<Ignore, string>(consumerConfig).Build();
         consumer.Subscribe(new[] { menuTopic, budgetTopic });
         _logger.LogInformation("Agent bridge subscribed to {MenuTopic} and {BudgetTopic}", menuTopic, budgetTopic);

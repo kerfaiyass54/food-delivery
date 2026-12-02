@@ -1,13 +1,16 @@
+using Microsoft.AspNetCore.Authorization;
 using System.Data;
 using FoodDelivery.Api.Contracts.Events;
 using FoodDelivery.Api.Data;
 using FoodDelivery.Api.Entities;
+using FoodDelivery.Api.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoodDelivery.Api.Controllers;
 
 [ApiController]
+[Authorize]
 public sealed class EventsController : ControllerBase
 {
  private readonly FoodDeliveryDbContext _db;
@@ -30,9 +33,11 @@ public sealed class EventsController : ControllerBase
   return item is null ? NotFound(new ProblemDetails { Title = "Event not found" }) : Ok(ToDto(item));
  }
 
+ [Authorize(Policy = "OwnerOnly")]
  [HttpGet("api/owners/{ownerId:int}/events")]
  public async Task<ActionResult<IReadOnlyList<EventDto>>> OwnerEvents(int ownerId, CancellationToken ct)
  {
+  if (!User.CanAccessResource("owner_id", ownerId)) return Forbid();
   var restaurant = await _db.Restaurants.AsNoTracking().SingleOrDefaultAsync(x => x.OwnerId == ownerId, ct);
   if (restaurant is null) return NotFound(new ProblemDetails { Title = "Restaurant not found" });
   var rows = await _db.Events.AsNoTracking().Where(x => x.RestaurantId == restaurant.Id)
@@ -40,9 +45,11 @@ public sealed class EventsController : ControllerBase
   return Ok(rows.Select(ToDto).ToList());
  }
 
+ [Authorize(Policy = "OwnerOnly")]
  [HttpPost("api/owners/{ownerId:int}/events")]
  public async Task<ActionResult<EventDto>> Create(int ownerId, [FromBody] EventRequest request, CancellationToken ct)
  {
+  if (!User.CanAccessResource("owner_id", ownerId)) return Forbid();
   var restaurant = await _db.Restaurants.SingleOrDefaultAsync(x => x.OwnerId == ownerId, ct);
   if (restaurant is null) return NotFound(new ProblemDetails { Title = "Restaurant not found" });
   if (request.Date < DateOnly.FromDateTime(DateTime.UtcNow))
@@ -55,9 +62,11 @@ public sealed class EventsController : ControllerBase
   return Created($"/api/events/{item.Id}", ToDto(item));
  }
 
+ [Authorize(Policy = "OwnerOnly")]
  [HttpPut("api/owners/{ownerId:int}/events/{eventId:int}")]
  public async Task<ActionResult<EventDto>> Update(int ownerId, int eventId, [FromBody] EventRequest request, CancellationToken ct)
  {
+  if (!User.CanAccessResource("owner_id", ownerId)) return Forbid();
   var item = await FindOwned(ownerId, eventId, ct);
   if (item is null) return NotFound(new ProblemDetails { Title = "Event not found" });
   if (item.Status == "Cancelled") return Conflict(new ProblemDetails { Title = "Cancelled events cannot be edited." });
@@ -67,9 +76,11 @@ public sealed class EventsController : ControllerBase
   await _db.SaveChangesAsync(ct); return Ok(ToDto(item));
  }
 
+ [Authorize(Policy = "OwnerOnly")]
  [HttpPost("api/owners/{ownerId:int}/events/{eventId:int}/delay")]
  public async Task<ActionResult<EventDto>> Delay(int ownerId, int eventId, [FromBody] DelayEventRequest request, CancellationToken ct)
  {
+  if (!User.CanAccessResource("owner_id", ownerId)) return Forbid();
   var item = await FindOwned(ownerId, eventId, ct);
   if (item is null) return NotFound(new ProblemDetails { Title = "Event not found" });
   if (item.Status == "Cancelled") return Conflict(new ProblemDetails { Title = "A cancelled event cannot be rescheduled." });
@@ -78,9 +89,11 @@ public sealed class EventsController : ControllerBase
   await _db.SaveChangesAsync(ct); return Ok(ToDto(item));
  }
 
+ [Authorize(Policy = "OwnerOnly")]
  [HttpPost("api/owners/{ownerId:int}/events/{eventId:int}/cancel")]
  public async Task<ActionResult<EventDto>> Cancel(int ownerId, int eventId, [FromBody] CancelEventRequest request, CancellationToken ct)
  {
+  if (!User.CanAccessResource("owner_id", ownerId)) return Forbid();
   var item = await FindOwned(ownerId, eventId, ct);
   if (item is null) return NotFound(new ProblemDetails { Title = "Event not found" });
   if (item.Status == "Cancelled") return Conflict(new ProblemDetails { Title = "Event is already cancelled." });
@@ -88,9 +101,11 @@ public sealed class EventsController : ControllerBase
   await _db.SaveChangesAsync(ct); return Ok(ToDto(item));
  }
 
+ [Authorize(Policy = "OwnerOnly")]
  [HttpGet("api/owners/{ownerId:int}/events/{eventId:int}/tickets")]
  public async Task<ActionResult<IReadOnlyList<EventTicketDto>>> EventTickets(int ownerId, int eventId, CancellationToken ct)
  {
+  if (!User.CanAccessResource("owner_id", ownerId)) return Forbid();
   if (!await _db.Events.AnyAsync(x => x.Id == eventId && x.Restaurant.OwnerId == ownerId, ct))
    return NotFound(new ProblemDetails { Title = "Event not found" });
   var rows = await _db.Tickets.AsNoTracking().Where(x => x.EventId == eventId).OrderByDescending(x => x.DateBuy)
@@ -98,9 +113,11 @@ public sealed class EventsController : ControllerBase
   return Ok(rows);
  }
 
+ [Authorize(Policy = "ClientOnly")]
  [HttpPost("api/clients/{clientId:int}/events/{eventId:int}/tickets")]
  public async Task<ActionResult<EventTicketDto>> BuyTicket(int clientId, int eventId, CancellationToken ct)
  {
+  if (!User.CanAccessResource("client_id", clientId)) return Forbid();
   await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
   if (!await _db.Clients.AnyAsync(x => x.Id == clientId, ct)) return NotFound(new ProblemDetails { Title = "Client not found" });
   var item = await _db.Events.Include(x => x.Restaurant).SingleOrDefaultAsync(x => x.Id == eventId, ct);
@@ -119,9 +136,11 @@ public sealed class EventsController : ControllerBase
   return Created($"/api/clients/{clientId}/tickets/{ticket.Id}", new EventTicketDto(ticket.Id, ticket.DateBuy, ticket.Price, ticket.EventId, ticket.ClientId, clientName));
  }
 
+ [Authorize(Policy = "ClientOnly")]
  [HttpGet("api/clients/{clientId:int}/tickets")]
  public async Task<ActionResult<IReadOnlyList<EventTicketDto>>> ClientTickets(int clientId, CancellationToken ct)
  {
+  if (!User.CanAccessResource("client_id", clientId)) return Forbid();
   if (!await _db.Clients.AnyAsync(x => x.Id == clientId, ct)) return NotFound(new ProblemDetails { Title = "Client not found" });
   var rows = await _db.Tickets.AsNoTracking().Where(x => x.ClientId == clientId).OrderByDescending(x => x.DateBuy)
    .Select(x => new EventTicketDto(x.Id, x.DateBuy, x.Price, x.EventId, x.ClientId, x.Client.Name)).ToListAsync(ct);
