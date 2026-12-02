@@ -221,13 +221,17 @@ namespace FoodDelivery.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("character varying(20)");
+                    b.Property<string>("CancellationReason").HasMaxLength(500).HasColumnType("character varying(500)");
+                    b.Property<decimal>("TicketPrice").HasPrecision(18, 2).HasColumnType("numeric(18,2)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Date");
 
                     b.HasIndex("RestaurantId", "Date");
 
-                    b.ToTable("Events");
+                    b.ToTable("Events", t => t.HasCheckConstraint("CK_Events_TicketPrice_Positive", "\\"TicketPrice\\" > 0"));
                 });
 
             modelBuilder.Entity("FoodDelivery.Api.Entities.FoodOrder", b =>
