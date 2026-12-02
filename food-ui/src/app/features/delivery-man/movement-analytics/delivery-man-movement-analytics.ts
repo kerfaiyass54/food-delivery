@@ -67,6 +67,11 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     }).join(' ');
   });
+  readonly routeStartPoint = computed(() => this.routeSvgPoints().split(' ')[0] ?? '');
+  readonly routeEndPoint = computed(() => {
+    const points = this.routeSvgPoints().split(' ');
+    return points[points.length - 1] ?? '';
+  });
   readonly maxSessionDistance = computed(() =>
     Math.max(1, ...(this.overview()?.recent_sessions ?? []).map(item => item.metrics.path_distance_km)),
   );
