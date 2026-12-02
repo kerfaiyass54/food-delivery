@@ -84,7 +84,7 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
       if (this.selectedDeliveryId() === null) {
         this.selectedDeliveryId.set(this.pendingAssignments()[0]?.delivery_id ?? null);
       }
-      if (this.activePreviousSession()) {
+      if (this.activePreviousSession() && !this.trackingSessionId()) {
         this.info.set('An earlier tracking session is still open. Stop it before starting another journey.');
       }
     } catch (error) {
