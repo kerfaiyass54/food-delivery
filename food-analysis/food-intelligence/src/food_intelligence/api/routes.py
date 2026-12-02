@@ -1,5 +1,6 @@
 import hmac
 from datetime import datetime, timezone
+from functools import lru_cache
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
@@ -10,10 +11,21 @@ from food_intelligence.infrastructure.elasticsearch.repository import Elasticsea
 from food_intelligence.infrastructure.postgres.repository import PostgresProductAnalyticsRepository
 
 router = APIRouter()
-_source = PostgresProductAnalyticsRepository()
-_search = ElasticsearchAnalyticsRepository()
-_rebuild = RebuildProductIndex(_source, _search)
-_queries = QueryAnalytics(_search)
+
+
+@lru_cache
+def _search_repository() -> ElasticsearchAnalyticsRepository:
+    return ElasticsearchAnalyticsRepository()
+
+
+@lru_cache
+def _rebuild_use_case() -> RebuildProductIndex:
+    return RebuildProductIndex(PostgresProductAnalyticsRepository(), _search_repository())
+
+
+@lru_cache
+def _query_use_case() -> QueryAnalytics:
+    return QueryAnalytics(_search_repository())
 
 
 def require_admin(x_admin_api_key: str | None = Header(default=None)) -> None:
@@ -30,7 +42,7 @@ def health() -> dict:
 @router.post("/api/v1/index/rebuild", dependencies=[Depends(require_admin)])
 def rebuild_index() -> dict:
     try:
-        result = _rebuild.execute()
+        result = _rebuild_use_case().execute()
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Could not rebuild the analytics index") from exc
     return {
@@ -43,19 +55,19 @@ def rebuild_index() -> dict:
 @router.get("/api/v1/analytics/overview")
 def overview() -> dict:
     try:
-        return _queries.overview()
+        return _query_use_case().overview()
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.get("/api/v1/analytics/top-products")
 def top_products(limit: int = Query(default=10, ge=1, le=100)) -> dict:
-    return {"items": _queries.top_products(limit)}
+    return {"items": _query_use_case().top_products(limit)}
 
 
 @router.get("/api/v1/analytics/by-type")
 def analytics_by_type() -> dict:
-    return {"items": _queries.by_type()}
+    return {"items": _query_use_case().by_type()}
 
 
 @router.get("/api/v1/search")
@@ -63,4 +75,4 @@ def search_products(
     q: str = Query(min_length=1, max_length=120),
     limit: int = Query(default=20, ge=1, le=100),
 ) -> dict:
-    return {"items": _queries.search(q, limit)}
+    return {"items": _query_use_case().search(q, limit)}
