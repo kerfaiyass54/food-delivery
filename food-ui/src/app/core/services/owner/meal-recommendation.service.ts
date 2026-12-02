@@ -5,6 +5,7 @@ import { ApiConfigService } from '../api-config.service';
 
 export interface MealRecommendationRequest {
   ownerId: number;
+  clientId: number;
   requestedDate: string;
   startTime: string;
   durationMinutes: number;
