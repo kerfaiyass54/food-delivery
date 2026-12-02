@@ -19,8 +19,9 @@ ASSIGNED_DELIVERIES_SQL = text("""
 """)
 
 DELIVERY_EXISTS_SQL = text("""
-    SELECT d."Id" AS delivery_id, d."Status" AS delivery_status
+    SELECT d."Id" AS delivery_id, d."Status" AS delivery_status, o."Status" AS order_status
     FROM "Deliveries" d
+    INNER JOIN "Orders" o ON o."Id" = d."FoodOrderId"
     WHERE d."Id" = :delivery_id AND d."DeliveryManId" = :delivery_man_id
 """)
 
