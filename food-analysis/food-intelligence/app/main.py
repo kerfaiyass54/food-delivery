@@ -1,14 +1,12 @@
 import hmac
 from datetime import datetime, timezone
 
-from elasticsearch import Elasticsearch
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
-from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.repository import fetch_product_documents
 from app.schemas import AnalyticsOverview, ReindexResponse
-from app.search_index import bulk_index, get_client
+from app.search_index import bulk_index, ensure_index, get_client
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version="1.0.0")
@@ -40,6 +38,7 @@ def rebuild_index() -> ReindexResponse:
 def overview() -> AnalyticsOverview:
     client = get_client()
     try:
+        ensure_index(client, settings.elasticsearch_index)
         result = client.search(
             index=settings.elasticsearch_index,
             size=0,
@@ -67,6 +66,7 @@ def overview() -> AnalyticsOverview:
 def top_products(limit: int = Query(default=10, ge=1, le=100)) -> dict:
     client = get_client()
     try:
+        ensure_index(client, settings.elasticsearch_index)
         result = client.search(
             index=settings.elasticsearch_index,
             size=limit,
@@ -83,6 +83,7 @@ def top_products(limit: int = Query(default=10, ge=1, le=100)) -> dict:
 def analytics_by_type() -> dict:
     client = get_client()
     try:
+        ensure_index(client, settings.elasticsearch_index)
         result = client.search(
             index=settings.elasticsearch_index,
             size=0,
@@ -105,6 +106,7 @@ def analytics_by_type() -> dict:
 def search_products(q: str = Query(min_length=1, max_length=120), limit: int = Query(default=20, ge=1, le=100)) -> dict:
     client = get_client()
     try:
+        ensure_index(client, settings.elasticsearch_index)
         result = client.search(
             index=settings.elasticsearch_index,
             size=limit,
