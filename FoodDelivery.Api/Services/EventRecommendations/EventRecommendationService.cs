@@ -21,27 +21,25 @@ public sealed class EventRecommendationService : IEventRecommendationService
         _configuration = configuration;
     }
 
-    public async Task PublishRequestAsync(int clientId, EventRecommendationRequest request,
+    public async Task PublishRequestAsync(int clientId, decimal budget, string city,
         CancellationToken cancellationToken)
     {
-        var messageId = Guid.NewGuid().ToString();
         var envelope = new
         {
-            messageId,
+            messageId = Guid.NewGuid().ToString(),
             correlationId = Guid.NewGuid().ToString(),
             messageType = "EventRecommendationRequested",
             version = 1,
             occurredAt = DateTimeOffset.UtcNow,
-            payload = new { clientId, budget = request.Budget, city = request.City.Trim() }
+            payload = new { clientId, budget, city }
         };
         var topic = _configuration["Kafka:EventRecommendationRequestTopic"]
                     ?? "event.recommendation.requests";
-        var message = new Message<string, string>
+        await _producer.ProduceAsync(topic, new Message<string, string>
         {
             Key = clientId.ToString(),
             Value = JsonSerializer.Serialize(envelope)
-        };
-        await _producer.ProduceAsync(topic, message, cancellationToken);
+        }, cancellationToken);
     }
 
     public async Task<EventRecommendationResponse> GetLatestAsync(int clientId, int limit,
@@ -52,10 +50,7 @@ public sealed class EventRecommendationService : IEventRecommendationService
         using var response = await client.GetAsync(
             $"{baseUrl.TrimEnd('/')}/api/v1/clients/{clientId}/suggestions?limit={limit}",
             cancellationToken);
-        if (response.StatusCode == HttpStatusCode.NotFound)
-            return new EventRecommendationResponse(clientId, Array.Empty<EventSuggestionResponse>());
         response.EnsureSuccessStatusCode();
-
         var result = await response.Content.ReadFromJsonAsync<PythonSuggestionEnvelope>(
             cancellationToken: cancellationToken);
         var suggestions = result?.Suggestions?.Select(item => new EventSuggestionResponse(
