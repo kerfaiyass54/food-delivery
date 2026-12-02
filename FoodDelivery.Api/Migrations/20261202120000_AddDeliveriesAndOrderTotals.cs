@@ -82,6 +82,21 @@ public partial class AddDeliveriesAndOrderTotals : Migration
             column: "FoodOrderId",
             unique: true);
 
+        migrationBuilder.CreateIndex(
+            name: "IX_DeliveryMen_Name",
+            table: "DeliveryMen",
+            column: "Name");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_Orders_ClientId_Date",
+            table: "Orders",
+            columns: new[] { "ClientId", "Date" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_Orders_ChefId_Date",
+            table: "Orders",
+            columns: new[] { "ChefId", "Date" });
+
         migrationBuilder.InsertData(
             table: "DeliveryMen",
             columns: new[] { "Id", "Name", "Speed", "Price" },
