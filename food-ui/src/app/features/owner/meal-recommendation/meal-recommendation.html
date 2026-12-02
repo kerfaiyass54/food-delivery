@@ -1,0 +1,141 @@
+<main class="recommendation-page">
+  <header class="page-heading">
+    <span class="eyebrow">OWNER WORKSPACE / AI ASSISTANT</span>
+    <h1>Meal recommendation</h1>
+    <p>Build a proposal using your restaurant's live menu, opening hours, available stock and the selected client's budget. Nothing is ordered until you confirm it through the normal command workflow.</p>
+  </header>
+
+  <form class="planner-form" (ngSubmit)="submit()">
+    <label>
+      Client ID
+      <input type="number" name="clientId" min="1" [(ngModel)]="clientId" required />
+    </label>
+    <label>
+      Requested date
+      <input type="date" name="requestedDate" [(ngModel)]="requestedDate" required />
+    </label>
+    <label>
+      Start time
+      <input type="time" name="startTime" [(ngModel)]="startTime" required />
+    </label>
+    <label>
+      Duration (minutes)
+      <input type="number" name="durationMinutes" min="15" max="1440" step="15" [(ngModel)]="durationMinutes" required />
+    </label>
+    <label>
+      Number of portions
+      <input type="number" name="peopleCount" min="1" max="500" [(ngModel)]="peopleCount" required />
+    </label>
+    <label class="wide">
+      Preferred meal keywords
+      <input type="text" name="preferences" [(ngModel)]="preferences" placeholder="pasta, grilled, seafood" />
+    </label>
+    <p class="form-hint wide">Keywords influence candidate ranking only. They do not verify ingredients, dietary suitability or allergens. Client budget and restaurant hours are retrieved from the FoodDelivery API.</p>
+    <button type="submit" [disabled]="loading()">
+      {{ loading() ? 'Coordinating agents…' : 'Generate recommendation' }}
+    </button>
+  </form>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (result(); as response) {
+    <section class="recommendation-result" aria-live="polite">
+      <div class="result-heading">
+        <div>
+          <span class="eyebrow">PROPOSAL GENERATED</span>
+          <h2>{{ response.recommendation.summary }}</h2>
+          <p>Recommendation #{{ response.id }}</p>
+        </div>
+        <span class="status-pill">Review required</span>
+      </div>
+
+      <div class="summary-grid">
+        <article class="summary-card">
+          <span>Requested slot</span>
+          <strong>{{ response.schedule.date }}</strong>
+          <small>{{ response.schedule.startTime }} – {{ response.schedule.endTime }}</small>
+        </article>
+        <article class="summary-card">
+          <span>Client budget</span>
+          <strong>{{ response.quantity_budget.budget | currency:response.quantity_budget.currency }}</strong>
+          <small>Retrieved from client profile</small>
+        </article>
+        <article class="summary-card">
+          <span>Estimated total</span>
+          <strong>{{ response.quantity_budget.estimatedTotal | currency:response.quantity_budget.currency }}</strong>
+          <small>{{ response.quantity_budget.remainingBudget | currency:response.quantity_budget.currency }} remaining</small>
+        </article>
+        <article class="summary-card">
+          <span>Portions planned</span>
+          <strong>{{ response.quantity_budget.plannedPortions }} / {{ response.quantity_budget.requestedPortions }}</strong>
+          <small>{{ response.quantity_budget.uncoveredPortions }} not covered</small>
+        </article>
+      </div>
+
+      @if (response.quantity_budget.uncoveredPortions > 0) {
+        <p class="budget-warning" role="status">
+          The available budget or stock does not cover every requested portion. Review the quantities before proceeding.
+        </p>
+      }
+
+      <section class="result-section">
+        <div class="section-heading">
+          <div><span class="eyebrow">AGENT 01</span><h3>Available meals</h3></div>
+          <span>{{ response.existing_meals.meals.length }} candidates</span>
+        </div>
+        @if (response.existing_meals.meals.length) {
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Meal</th><th>Category</th><th>Available stock</th><th>Unit price</th><th>Keyword matches</th></tr></thead>
+              <tbody>
+                @for (meal of response.existing_meals.meals; track meal.id) {
+                  <tr>
+                    <td>{{ meal.name }}</td>
+                    <td>{{ meal.type }}</td>
+                    <td>{{ meal.stock }}</td>
+                    <td>{{ meal.price === null ? 'Not priced' : (meal.price | currency:response.quantity_budget.currency) }}</td>
+                    <td>{{ meal.preferenceMatches.length ? meal.preferenceMatches.join(', ') : '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty-state">No available meals were returned by the menu service.</p>
+        }
+      </section>
+
+      <section class="result-section">
+        <div class="section-heading">
+          <div><span class="eyebrow">AGENT 02</span><h3>Quantity and budget plan</h3></div>
+          <span>{{ response.quantity_budget.quantityPlan.length }} selected items</span>
+        </div>
+        @if (response.quantity_budget.quantityPlan.length) {
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Product</th><th>Category</th><th>Quantity</th><th>Unit price</th><th>Line total</th></tr></thead>
+              <tbody>
+                @for (item of response.quantity_budget.quantityPlan; track item.productId) {
+                  <tr>
+                    <td>{{ item.productName }}</td>
+                    <td>{{ item.category }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.unitPrice | currency:response.quantity_budget.currency }}</td>
+                    <td>{{ item.lineTotal | currency:response.quantity_budget.currency }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty-state">No quantities fit the current client budget and available stock.</p>
+        }
+        <p class="allocation-note">{{ response.quantity_budget.allocationNote }}</p>
+      </section>
+
+      <p class="review-note">This is an advisory proposal, not an order. Confirm current stock, ingredients and prices, then create the command through the existing order workflow.</p>
+    </section>
+  }
+</main>
