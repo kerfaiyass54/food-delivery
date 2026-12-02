@@ -21,6 +21,22 @@ public sealed class DeliveryManCommandsController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpPatch("{deliveryId:int}/price")]
+    public async Task<IActionResult> SetPrice(
+        int deliveryManId,
+        int deliveryId,
+        [FromBody] SetDeliveryPriceRequest request,
+        CancellationToken ct)
+    {
+        var result = await _commands.SetDeliveryPriceAsync(
+            deliveryManId, deliveryId, request.Price, ct);
+
+        if (result.NotFound) return NotFound();
+        if (result.Conflict) return Conflict(new ProblemDetails { Detail = result.Error });
+        if (!result.Succeeded) return BadRequest(new ProblemDetails { Detail = result.Error });
+        return Ok(result.Value);
+    }
+
     [HttpPatch("{deliveryId:int}/status")]
     public async Task<IActionResult> UpdateStatus(
         int deliveryManId,

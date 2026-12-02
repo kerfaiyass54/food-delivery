@@ -168,6 +168,8 @@ public sealed class FoodDeliveryDbContext : DbContext
         modelBuilder.Entity<Delivery>(entity =>
         {
             entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(x => x.Price).HasPrecision(18, 2);
+            entity.HasCheckConstraint("CK_Deliveries_Price_Positive_WhenSet", "\\\"Price\\\" IS NULL OR \\\"Price\\\" > 0");
             entity.HasIndex(x => x.FoodOrderId).IsUnique();
             entity.HasOne(x => x.FoodOrder).WithOne(x => x.Delivery)
                 .HasForeignKey<Delivery>(x => x.FoodOrderId)
