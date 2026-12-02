@@ -1,20 +1,27 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from functools import lru_cache
 
 from fastapi import APIRouter, HTTPException
 
 from meal_planner.api.schemas import MealPlanRequest, MealPlanResponse, PlannedMealResponse
 from meal_planner.application.workflow import build_workflow
 from meal_planner.config import get_settings
+from meal_planner.domain.models import MealPlanCriteria
 from meal_planner.infrastructure.menu_cache import CachedMenuProvider
 from meal_planner.infrastructure.postgres.repository import PostgresMenuRepository
-from meal_planner.domain.models import MealPlanCriteria
 
 router = APIRouter()
-_repository = PostgresMenuRepository()
-_settings = get_settings()
-_menu_provider = CachedMenuProvider(_repository, ttl_seconds=_settings.menu_cache_ttl_seconds)
-_workflow = build_workflow(_menu_provider)
+
+
+@lru_cache
+def _meal_plan_workflow():
+    settings = get_settings()
+    provider = CachedMenuProvider(
+        PostgresMenuRepository(),
+        ttl_seconds=settings.menu_cache_ttl_seconds,
+    )
+    return build_workflow(provider)
 
 
 @router.get("/health")
@@ -38,7 +45,7 @@ def preview_meal_plan(request: MealPlanRequest) -> MealPlanResponse:
         requested_time=request.requested_time,
     )
     try:
-        result = _workflow.invoke({"request": criteria, "notes": []})
+        result = _meal_plan_workflow().invoke({"request": criteria, "notes": []})
     except Exception as exc:
         raise HTTPException(
             status_code=503,
