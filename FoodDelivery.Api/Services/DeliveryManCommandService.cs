@@ -1,5 +1,6 @@
 using FoodDelivery.Api.Contracts.Commerce;
 using FoodDelivery.Api.Data;
+using FoodDelivery.Api.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace FoodDelivery.Api.Services;
@@ -34,5 +35,33 @@ public sealed class DeliveryManCommandService : IDeliveryManCommandService
             .ToArray();
 
         return ServiceResult<IReadOnlyList<DeliveryManCommandDto>>.Success(commands);
+    }
+
+    public async Task<ServiceResult<DeliveryDto>> UpdateDeliveryStatusAsync(
+        int deliveryManId, int deliveryId, DeliveryStatus status, CancellationToken ct)
+    {
+        if (!Enum.IsDefined(typeof(DeliveryStatus), status) || status == DeliveryStatus.Pending)
+            return ServiceResult<DeliveryDto>.Invalid("Choose Done, Broken, or Cancelled.");
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(ct);
+        var delivery = await _db.Deliveries
+            .FromSqlInterpolated($"SELECT * FROM \"Deliveries\" WHERE \"Id\" = {deliveryId} AND \"DeliveryManId\" = {deliveryManId} FOR UPDATE")
+            .SingleOrDefaultAsync(ct);
+
+        if (delivery is null)
+            return ServiceResult<DeliveryDto>.Missing();
+
+        if (delivery.Status != DeliveryStatus.Pending)
+            return ServiceResult<DeliveryDto>.Conflicting("This delivery has already been closed.");
+
+        delivery.Status = status;
+        await _db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        var updated = await _db.Deliveries.AsNoTracking()
+            .Include(x => x.DeliveryMan)
+            .SingleAsync(x => x.Id == deliveryId, ct);
+
+        return ServiceResult<DeliveryDto>.Success(DeliveryDto.From(updated));
     }
 }
