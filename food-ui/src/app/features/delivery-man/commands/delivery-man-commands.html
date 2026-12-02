@@ -12,7 +12,7 @@
   <section class="delivery-metrics">
     <article><span class="metric-icon active"><i class="bi bi-lightning-charge"></i></span><div><b>{{ activeCount() }}</b><small>ACTIVE ASSIGNMENTS</small></div></article>
     <article><span class="metric-icon"><i class="bi bi-box-seam"></i></span><div><b>{{ commands().length }}</b><small>ALL ASSIGNMENTS</small></div></article>
-    <article><span class="metric-icon done"><i class="bi bi-check2-circle"></i></span><div><b>{{ commands().filter(item => item.delivery.status.toLowerCase() === 'done').length }}</b><small>COMPLETED</small></div></article>
+    <article><span class="metric-icon done"><i class="bi bi-check2-circle"></i></span><div><b>{{ completedCount() }}</b><small>COMPLETED</small></div></article>
   </section>
 
   @if (error()) { <div class="delivery-alert" role="alert"><i class="bi bi-exclamation-circle"></i>{{ error() }}<button type="button" (click)="load()">Retry</button></div> }
