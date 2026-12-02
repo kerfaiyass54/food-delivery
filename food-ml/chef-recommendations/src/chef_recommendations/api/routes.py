@@ -94,7 +94,7 @@ def train_foodcom_model() -> dict:
         count = model.fit(recipes)
         settings.model_dir.mkdir(parents=True, exist_ok=True)
         model.save(settings.model_dir / "foodcom-recipes.joblib")
-    _load_foodcom_model.cache_clear()
+        _load_foodcom_model.cache_clear()
     except FileNotFoundError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return {
