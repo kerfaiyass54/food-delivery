@@ -1,0 +1,17 @@
+[project]
+name = "chef-recommendations"
+version = "0.1.0"
+description = "Content-based and interaction-aware product suggestions for chefs"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1.0",
+  "uvicorn[standard]>=0.30,<1.0",
+  "psycopg[binary]>=3.2,<4.0",
+  "pydantic-settings>=2.5,<3.0",
+  "scikit-learn>=1.5,<2.0",
+  "numpy>=2.0,<3.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
