@@ -18,8 +18,8 @@ export class OwnerMealRecommendationComponent {
   requestedDate = new Date().toISOString().slice(0, 10);
   startTime = '18:00';
   durationMinutes = 120;
+  clientId = 1;
   peopleCount = 4;
-  budget = 100;
   preferences = '';
 
   async submit(): Promise<void> {
@@ -28,11 +28,11 @@ export class OwnerMealRecommendationComponent {
     this.result.set(null);
     try {
       const result = await this.api.create({
+        clientId: Number(this.clientId),
         requestedDate: this.requestedDate,
         startTime: this.startTime,
         durationMinutes: Number(this.durationMinutes),
         peopleCount: Number(this.peopleCount),
-        budget: Number(this.budget),
         preferences: this.preferences.split(',').map(value => value.trim()).filter(Boolean),
       });
       this.result.set(result);
