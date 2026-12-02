@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using FoodDelivery.Api.Contracts.Chefs;
 using FoodDelivery.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -5,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace FoodDelivery.Api.Controllers;
 
 [ApiController]
+[Authorize(Policy = "ChefOnly")]
 [Route("api/chefs/{chefId:int}")]
 public sealed class ChefProfileController : ControllerBase
 {
