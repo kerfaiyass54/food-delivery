@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace FoodDelivery.Identity.Api.Infrastructure;
 public sealed class KeycloakAdminClient : IKeycloakAdminClient {
  readonly HttpClient http; readonly KeycloakOptions opt;
- public KeycloakAdminClient(HttpClient h,IOptions<KeycloakOptions> o){http=h;opt=o.Value;http.BaseAddress=new Uri(opt.BaseUrl.TrimEnd('/')+"/");}
+ public KeycloakAdminClient(HttpClient h,IOptions<KeycloakOptions> o,IHostEnvironment environment){http=h;opt=o.Value;var baseUri=new Uri(opt.BaseUrl.TrimEnd('/')+"/");if(!environment.IsDevelopment()&&baseUri.Scheme!=Uri.UriSchemeHttps)throw new InvalidOperationException("Keycloak Admin API must use HTTPS outside development.");http.BaseAddress=baseUri;}
  async Task<string> Auth(CancellationToken ct){
   using var form=new FormUrlEncodedContent(new Dictionary<string,string>{{"grant_type","client_credentials"},{"client_id",opt.ClientId},{"client_secret",opt.ClientSecret}});
   using var res=await http.PostAsync($"realms/{opt.TokenRealm}/protocol/openid-connect/token",form,ct);res.EnsureSuccessStatusCode();
