@@ -1,4 +1,4 @@
-import {HttpClient} from '@angular/common/http';import{Injectable,inject}from'@angular/core';import{firstValueFrom}from'rxjs';import{ApiConfigService}from'../api-config.service';import{EventDto,EventRequest,EventTicketDto}from'../../../shared/models/event.model';
+import {HttpClient} from '@angular/common/http';import{Injectable,inject}from'@angular/core';import{firstValueFrom}from'rxjs';import{ApiConfigService}from'./api-config.service';import{EventDto,EventRequest,EventTicketDto}from'../../shared/models/event.model';
 @Injectable({providedIn:'root'})export class EventsService{private http=inject(HttpClient);private config=inject(ApiConfigService);
 async browse():Promise<EventDto[]>{const c=await this.config.get();return firstValueFrom(this.http.get<EventDto[]>(`${c.apiBaseUrl}/events`));}
 async ownerEvents():Promise<EventDto[]>{const c=await this.config.get();return firstValueFrom(this.http.get<EventDto[]>(`${c.apiBaseUrl}/owners/${c.ownerId}/events`));}
