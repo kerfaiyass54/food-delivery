@@ -44,5 +44,12 @@ class MongoSuggestionRepository:
         )
 
     async def latest_for_client(self, client_id: int, limit: int) -> list[dict]:
-        cursor = self._suggestions.find({"clientId": client_id}).sort("generatedAt", DESCENDING).limit(limit)
-        return [item async for item in cursor]
+        pipeline = [
+            {"$match": {"clientId": client_id}},
+            {"$unwind": "$suggestions"},
+            {"$sort": {"generatedAt": -1, "suggestions.score": -1}},
+            {"$limit": limit},
+            {"$project": {"_id": 0, "clientId": 1, "generatedAt": 1,
+                          "modelVersion": 1, "suggestion": "$suggestions"}}
+        ]
+        return [item async for item in self._suggestions.aggregate(pipeline)]
