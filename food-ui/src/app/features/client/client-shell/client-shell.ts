@@ -14,10 +14,10 @@ export class ClientShellComponent {
   readonly data = inject(ClientsService);
   readonly name = computed(() => this.data.client()?.name ?? 'Your table');
   readonly navigation = [
-    { label: 'Events', icon: 'calendar', route: '/client/events' },
     { label: 'Discover food', icon: 'cart', route: '/client/shop' },
     { label: 'Orders & purchases', icon: 'orders', route: '/client/orders' },
     { label: 'Your profile', icon: 'account', route: '/client/profile' },
+    { label: 'Events', icon: 'calendar', route: '/client/events' },
   ];
 
   constructor() {
