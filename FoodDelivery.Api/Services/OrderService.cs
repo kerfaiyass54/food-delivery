@@ -35,8 +35,21 @@ public sealed class OrderService : IOrderService
         {
             var product = productsById[line.ProductId];
             if (product.Stock < line.Quantity) return ServiceResult<OrderDto>.Conflicting($"Insufficient stock for product {product.Id}.");
+            if (product.Price is null or <= 0)
+                return ServiceResult<OrderDto>.Invalid($"Product {product.Id} must have a valid price before it can be ordered.");
         }
-        var order = new FoodOrder { ClientId = clientId, ChefId = products[0].ChefId, Date = DateTimeOffset.UtcNow, Time = request.Time };
+
+        var totalPrice = request.Products.Sum(line =>
+            productsById[line.ProductId].Price!.Value * line.Quantity);
+
+        var order = new FoodOrder
+        {
+            ClientId = clientId,
+            ChefId = products[0].ChefId,
+            Date = DateTimeOffset.UtcNow,
+            Time = request.Time,
+            TotalPrice = totalPrice
+        };
         foreach (var line in request.Products)
         {
             var product = productsById[line.ProductId];

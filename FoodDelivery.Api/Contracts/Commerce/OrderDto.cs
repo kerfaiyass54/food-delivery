@@ -8,12 +8,13 @@ public sealed record OrderDto(
     int ChefId,
     DateTimeOffset Date,
     TimeOnly Time,
+    decimal TotalPrice,
     string Status,
     IReadOnlyList<OrderLineDto> Products)
 {
     public static OrderDto From(FoodOrder order) =>
         new(order.Id, order.ClientId, order.ChefId, order.Date, order.Time,
-            order.Status.ToString(),
+            order.TotalPrice, order.Status.ToString(),
             order.Products.Select(p =>
                 new OrderLineDto(p.ProductId, p.Product.Name, p.Quantity)).ToArray());
 }

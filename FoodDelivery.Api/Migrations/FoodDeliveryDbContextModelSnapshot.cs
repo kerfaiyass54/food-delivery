@@ -206,6 +206,10 @@ namespace FoodDelivery.Api.Migrations
                     b.Property<DateTimeOffset>("Date")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<decimal>("TotalPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -218,7 +222,11 @@ namespace FoodDelivery.Api.Migrations
 
                     b.HasIndex("ChefId");
 
+                    b.HasIndex("ChefId", "Date");
+
                     b.HasIndex("ClientId");
+
+                    b.HasIndex("ClientId", "Date");
 
                     b.ToTable("Orders");
                 });
@@ -239,6 +247,93 @@ namespace FoodDelivery.Api.Migrations
                     b.HasIndex("ProductId");
 
                     b.ToTable("OrderProducts");
+                });
+
+            modelBuilder.Entity("FoodDelivery.Api.Entities.Delivery", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DeliveryManId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FoodOrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeliveryManId");
+
+                    b.HasIndex("FoodOrderId")
+                        .IsUnique();
+
+                    b.ToTable("Deliveries");
+                });
+
+            modelBuilder.Entity("FoodDelivery.Api.Entities.DeliveryMan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("Speed")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("DeliveryMen");
+
+                    b.HasCheckConstraint("CK_DeliveryMen_Price_NonNegative", "\"Price\" >= 0");
+
+                    b.HasCheckConstraint("CK_DeliveryMen_Speed_Positive", "\"Speed\" > 0");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Alex Morgan",
+                            Price = 4.50m,
+                            Speed = 25.00m
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Sam Taylor",
+                            Price = 5.00m,
+                            Speed = 30.00m
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Jordan Lee",
+                            Price = 4.00m,
+                            Speed = 22.00m
+                        });
                 });
 
             modelBuilder.Entity("FoodDelivery.Api.Entities.Owner", b =>
@@ -463,6 +558,25 @@ namespace FoodDelivery.Api.Migrations
                     b.Navigation("Restaurant");
                 });
 
+            modelBuilder.Entity("FoodDelivery.Api.Entities.Delivery", b =>
+                {
+                    b.HasOne("FoodDelivery.Api.Entities.DeliveryMan", "DeliveryMan")
+                        .WithMany("Deliveries")
+                        .HasForeignKey("DeliveryManId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FoodDelivery.Api.Entities.FoodOrder", "FoodOrder")
+                        .WithOne("Delivery")
+                        .HasForeignKey("FoodDelivery.Api.Entities.Delivery", "FoodOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DeliveryMan");
+
+                    b.Navigation("FoodOrder");
+                });
+
             modelBuilder.Entity("FoodDelivery.Api.Entities.FoodOrder", b =>
                 {
                     b.HasOne("FoodDelivery.Api.Entities.Chef", "Chef")
@@ -603,8 +717,15 @@ namespace FoodDelivery.Api.Migrations
                     b.Navigation("RestaurantsOff");
                 });
 
+            modelBuilder.Entity("FoodDelivery.Api.Entities.DeliveryMan", b =>
+                {
+                    b.Navigation("Deliveries");
+                });
+
             modelBuilder.Entity("FoodDelivery.Api.Entities.FoodOrder", b =>
                 {
+                    b.Navigation("Delivery");
+
                     b.Navigation("Products");
                 });
 
