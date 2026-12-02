@@ -3,4 +3,5 @@ export interface AppConfig {
   ownerId: number;
   chefId?: number;
   clientId?: number;
+  deliveryManId?: number;
 }

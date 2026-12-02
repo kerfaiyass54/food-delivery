@@ -1,0 +1,47 @@
+<main class="delivery-workspace">
+  <header class="delivery-topbar">
+    <div class="brand-lockup"><span><i class="bi bi-lightning-charge-fill"></i></span><div><b>ROUTE<span>FLOW</span></b><small>DELIVERY PARTNER SPACE</small></div></div>
+    <div class="live-indicator"><i></i> DELIVERY DESK</div>
+  </header>
+
+  <section class="delivery-hero">
+    <div><span class="delivery-eyebrow"><i></i> YOUR ROUTE, YOUR RHYTHM</span><h1>Every delivery.<br/><em>One smooth ride.</em></h1><p>Your assigned commands, collected in one clear workspace.</p></div>
+    <div class="hero-graphic" aria-hidden="true"><span class="hero-ring"></span><i class="bi bi-scooter"></i><small>ON THE MOVE</small></div>
+  </section>
+
+  <section class="delivery-metrics">
+    <article><span class="metric-icon active"><i class="bi bi-lightning-charge"></i></span><div><b>{{ activeCount() }}</b><small>ACTIVE ASSIGNMENTS</small></div></article>
+    <article><span class="metric-icon"><i class="bi bi-box-seam"></i></span><div><b>{{ commands().length }}</b><small>ALL ASSIGNMENTS</small></div></article>
+    <article><span class="metric-icon done"><i class="bi bi-check2-circle"></i></span><div><b>{{ completedCount() }}</b><small>COMPLETED</small></div></article>
+  </section>
+
+  @if (error()) { <div class="delivery-alert" role="alert"><i class="bi bi-exclamation-circle"></i>{{ error() }}<button type="button" (click)="load()">Retry</button></div> }
+
+  <section class="assignment-section">
+    <div class="assignment-heading"><div><span class="delivery-eyebrow"><i></i> ASSIGNMENT BOARD</span><h2>Your commands</h2><p>Only deliveries assigned to your delivery profile are shown.</p></div><button class="refresh-deliveries" type="button" [disabled]="loading()" (click)="load()"><i class="bi bi-arrow-clockwise"></i> Refresh</button></div>
+    <nav class="delivery-filters" aria-label="Filter commands">
+      <button type="button" [class.active]="filter() === 'all'" (click)="filter.set('all')">All <span>{{ commands().length }}</span></button>
+      <button type="button" [class.active]="filter() === 'pending'" (click)="filter.set('pending')">Active <span>{{ activeCount() }}</span></button>
+      <button type="button" [class.active]="filter() === 'done'" (click)="filter.set('done')">Completed</button>
+      <button type="button" [class.active]="filter() === 'closed'" (click)="filter.set('closed')">Other</button>
+    </nav>
+
+    @if (loading()) {
+      <div class="delivery-loading"><span></span> Syncing your route board…</div>
+    } @else if (filteredCommands().length) {
+      <div class="delivery-command-grid">
+        @for (item of filteredCommands(); track item.delivery.id; let index = $index) {
+          <article class="delivery-command-card" [style.--card-index]="index">
+            <div class="command-card-head"><span class="command-number">DELIVERY #{{ item.delivery.id }}</span><span [class]="'delivery-status ' + statusClass(item.delivery.status)"><i></i>{{ item.delivery.status }}</span></div>
+            <div class="command-order"><span><i class="bi bi-receipt"></i> COMMAND #{{ item.order.id }}</span><strong>{{ item.order.totalPrice | number: '1.2-2' }}</strong></div>
+            <div class="command-details"><div><small>CLIENT REF.</small><b>#{{ item.order.clientId }}</b></div><div><small>CHEF REF.</small><b>#{{ item.order.chefId }}</b></div><div><small>REQUESTED TIME</small><b>{{ item.order.time.slice(0, 5) }}</b></div></div>
+            <div class="command-products">@for (product of item.order.products; track product.productId) { <span>{{ product.quantity }} × {{ product.productName }}</span> }</div>
+            <footer><span><i class="bi bi-calendar3"></i> {{ item.delivery.date | date: 'MMM d · h:mm a' }}</span><span><i class="bi bi-clock"></i> {{ item.order.status }}</span></footer>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="delivery-empty"><span><i class="bi bi-signpost-split"></i></span><h3>No commands in this view</h3><p>When an owner assigns a delivery to you, it will appear here automatically.</p><button type="button" (click)="load()">Check again <i class="bi bi-arrow-clockwise"></i></button></div>
+    }
+  </section>
+</main>
