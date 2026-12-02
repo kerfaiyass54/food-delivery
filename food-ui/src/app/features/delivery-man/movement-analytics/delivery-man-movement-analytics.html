@@ -52,10 +52,10 @@
             <option [value]="assignment.delivery_id">Delivery #{{ assignment.delivery_id }} · Command #{{ assignment.order_id }}</option>
           }
         </select>
-        <div class="tracking-consent"><i class="bi bi-shield-lock"></i><span>Location is collected only during a session you start. Leaving this page stops the active session.</span></div>
+        <div class="tracking-consent"><i class="bi bi-shield-lock"></i><span>Location is collected only during a session you start. Leaving this view requests a stop; a closed browser may leave a session to close on your next visit.</span></div>
         @if (!trackingSessionId()) {
           <button class="start-tracking" type="button" [disabled]="!selectedDeliveryId() || starting() || !!activePreviousSession()" (click)="startTracking()">
-            <i class="bi bi-broadcast-pin"></i>{{ starting() ? 'Starting secure session…' : 'Start journey tracking' }}
+            <i class="bi bi-broadcast-pin"></i>{{ starting() ? 'Starting session…' : 'Start journey tracking' }}
           </button>
         } @else {
           <button class="stop-tracking" type="button" [disabled]="stopping()" (click)="stopTracking()">
