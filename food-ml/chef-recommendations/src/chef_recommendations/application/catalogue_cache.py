@@ -6,7 +6,7 @@ from chef_recommendations.infrastructure.postgres.repository import PostgresCata
 
 
 class CatalogueCache:
-    """Small process-local TTL cache; explicit invalidation follows model retraining."""
+    """Process-local TTL cache with a revision counter for downstream model invalidation."""
 
     def __init__(self, repository: PostgresCatalogueRepository, ttl_seconds: int = 60):
         self._repository = repository
@@ -14,15 +14,23 @@ class CatalogueCache:
         self._lock = RLock()
         self._items: list[ProductCandidate] | None = None
         self._expires_at = 0.0
+        self._revision = 0
+
+    @property
+    def revision(self) -> int:
+        with self._lock:
+            return self._revision
 
     def list_candidates(self, force_refresh: bool = False) -> list[ProductCandidate]:
         with self._lock:
             if force_refresh or self._items is None or monotonic() >= self._expires_at:
                 self._items = self._repository.list_recommendation_candidates()
                 self._expires_at = monotonic() + self._ttl
+                self._revision += 1
             return list(self._items)
 
     def invalidate(self) -> None:
         with self._lock:
             self._items = None
             self._expires_at = 0.0
+            self._revision += 1
