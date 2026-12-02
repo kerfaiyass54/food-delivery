@@ -410,8 +410,6 @@ namespace FoodDelivery.Api.Migrations
 
                     b.HasIndex("ClientId");
 
-                    b.HasIndex("EventId");
-
                     b.HasIndex("EventId", "ClientId")
                         .IsUnique();
 
