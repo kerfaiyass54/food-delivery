@@ -138,6 +138,8 @@ public sealed class FoodDeliveryDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(x => x.Chef).WithMany(x => x.Orders).HasForeignKey(x => x.ChefId)
                 .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(x => new { x.ClientId, x.Date });
+            entity.HasIndex(x => new { x.ChefId, x.Date });
         });
 
         modelBuilder.Entity<OrderProduct>(entity =>
@@ -154,6 +156,7 @@ public sealed class FoodDeliveryDbContext : DbContext
             entity.Property(x => x.Name).IsRequired().HasMaxLength(150);
             entity.Property(x => x.Speed).HasPrecision(8, 2);
             entity.Property(x => x.Price).HasPrecision(18, 2);
+            entity.HasIndex(x => x.Name);
             entity.HasCheckConstraint("CK_DeliveryMen_Speed_Positive", "\"Speed\" > 0");
             entity.HasCheckConstraint("CK_DeliveryMen_Price_NonNegative", "\"Price\" >= 0");
             entity.HasData(
