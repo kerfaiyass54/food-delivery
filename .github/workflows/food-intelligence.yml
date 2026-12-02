@@ -1,0 +1,31 @@
+name: Food Intelligence CI
+
+on:
+  push:
+    branches:
+      - feature/food-advanced-analytics
+    paths:
+      - "food-analysis/food-intelligence/**"
+      - ".github/workflows/food-intelligence.yml"
+  pull_request:
+    paths:
+      - "food-analysis/food-intelligence/**"
+      - ".github/workflows/food-intelligence.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: food-analysis/food-intelligence
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: food-analysis/food-intelligence/pyproject.toml
+      - name: Install
+        run: pip install -e ".[test]"
+      - name: Run tests
+        run: pytest -q
