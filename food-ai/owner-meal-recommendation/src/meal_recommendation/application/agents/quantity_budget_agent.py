@@ -68,6 +68,7 @@ class QuantityBudgetAgent:
             "budget": float(budget),
             "currency": source.get("currency", "EUR"),
             "quantityPlan": plan,
+            "requestedPortions": portions,
             "plannedPortions": sum(item["quantity"] for item in plan),
             "uncoveredPortions": remaining_portions,
             "estimatedTotal": float(budget - remaining_budget),
