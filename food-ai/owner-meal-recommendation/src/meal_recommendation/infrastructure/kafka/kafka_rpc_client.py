@@ -5,6 +5,7 @@ from typing import Any
 
 from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 from aiokafka.errors import KafkaError
+from .security import kafka_security_options
 
 
 class KafkaRpcClient:
@@ -35,6 +36,7 @@ class KafkaRpcClient:
             bootstrap_servers=self._bootstrap_servers,
             client_id=self._client_id,
             value_serializer=lambda value: json.dumps(value).encode("utf-8"),
+            **kafka_security_options(),
         )
         consumer = AIOKafkaConsumer(
             self._response_topic,
@@ -44,6 +46,7 @@ class KafkaRpcClient:
             value_deserializer=lambda value: json.loads(value.decode("utf-8")),
             auto_offset_reset="latest",
             enable_auto_commit=True,
+            **kafka_security_options(),
         )
         producer_started = False
         consumer_started = False
