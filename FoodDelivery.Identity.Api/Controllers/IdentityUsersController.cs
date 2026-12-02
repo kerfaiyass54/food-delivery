@@ -1,8 +1,9 @@
 using FoodDelivery.Identity.Api.Contracts;
 using FoodDelivery.Identity.Api.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 namespace FoodDelivery.Identity.Api.Controllers;
-[ApiController][Route("api/identity/users")]
+[ApiController][Authorize(Policy = "AdminOnly")][Route("api/identity/users")]
 public sealed class IdentityUsersController : ControllerBase {
  readonly IIdentityService service;public IdentityUsersController(IIdentityService s)=>service=s;
  [HttpPost] public async Task<ActionResult<UserResponse>> Create(CreateUserRequest r,CancellationToken ct){var u=await service.CreateAsync(r,ct);return CreatedAtAction(nameof(Get),new{id=u.Id},u);}
