@@ -3,6 +3,10 @@ using FoodDelivery.Api.Data.Candidatures;
 using FoodDelivery.Api.Data.Chefs;
 using FoodDelivery.Api.Data.Restaurants;
 using FoodDelivery.Api.Services;
+using FoodDelivery.Api.Services.AgentKafkaBridge;
+using FoodDelivery.Api.Services.AgentKafkaBridge.Handlers;
+using FoodDelivery.Api.Services.AgentKafkaBridge.Kafka;
+using Confluent.Kafka;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +19,16 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddControllers();
+builder.Services.AddSingleton<IProducer<Null, string>>(_ =>
+    new ProducerBuilder<Null, string>(new ProducerConfig
+    {
+        BootstrapServers = builder.Configuration["Kafka:BootstrapServers"] ?? "localhost:9092",
+        ClientId = "food-delivery-agent-bridge-producer"
+    }).Build());
+builder.Services.AddSingleton<IAgentResponsePublisher, KafkaAgentResponsePublisher>();
+builder.Services.AddSingleton<AgentRequestDispatcher>();
+builder.Services.AddScoped<IMenuLookupHandler, MenuLookupHandler>();
+builder.Services.AddScoped<IClientBudgetHandler, ClientBudgetHandler>();
 builder.Services.AddHostedService<AgentKafkaBridgeService>();
 builder.Services.AddDbContext<FoodDeliveryDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddCors(options =>
