@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { OwnerDeliveryService } from '../../../core/services/owner/owner-delivery.service';
 import { DeliveryManSearchResult, OwnerOrder } from '../../../shared/models/owner-order.model';
 
@@ -51,7 +52,7 @@ export class OwnerDeliveriesComponent {
 
   constructor() {
     this.deliverySearchChanges
-      .pipe(debounceTime(280), distinctUntilChanged())
+      .pipe(debounceTime(280), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe(() => void this.findDeliveryMen());
 
     void this.load();
