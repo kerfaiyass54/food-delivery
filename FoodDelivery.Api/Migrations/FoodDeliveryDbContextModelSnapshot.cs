@@ -222,7 +222,11 @@ namespace FoodDelivery.Api.Migrations
 
                     b.HasIndex("ChefId");
 
+                    b.HasIndex("ChefId", "Date");
+
                     b.HasIndex("ClientId");
+
+                    b.HasIndex("ClientId", "Date");
 
                     b.ToTable("Orders");
                 });
@@ -299,6 +303,8 @@ namespace FoodDelivery.Api.Migrations
                         .HasColumnType("numeric(8,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name");
 
                     b.ToTable("DeliveryMen");
 
