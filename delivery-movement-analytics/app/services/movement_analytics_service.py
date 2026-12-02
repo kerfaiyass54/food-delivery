@@ -108,6 +108,8 @@ class MovementAnalyticsService:
         }
 
     async def analyse(self, db: AsyncSession, delivery_man_id: int, days: int = 30) -> dict:
+        if days > settings.gps_retention_days:
+            raise ValueError(f"Analysis window cannot exceed the configured {settings.gps_retention_days}-day GPS retention period.")
         if not await self.commands.delivery_man_exists(db, delivery_man_id):
             raise ValueError("Deliveryman profile was not found.")
         period_end = datetime.now(timezone.utc)
