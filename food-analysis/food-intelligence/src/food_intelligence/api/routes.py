@@ -41,7 +41,8 @@ def health() -> dict:
 
 
 @router.post("/api/v1/index/rebuild", dependencies=[Depends(require_admin)])
-def rebuild_index() -> dict:
+def rebuild_index(request: Request) -> dict:
+    require_role(request, "admin")
     try:
         result = _rebuild_use_case().execute()
     except Exception as exc:
