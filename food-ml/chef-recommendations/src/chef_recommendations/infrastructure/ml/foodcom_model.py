@@ -1,0 +1,65 @@
+from pathlib import Path
+from typing import Any
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+
+class FoodComRecipeModel:
+    """Sparse content model trained from locally downloaded Food.com recipe metadata."""
+
+    def __init__(self) -> None:
+        self._recipes: list[dict[str, Any]] = []
+        self._vectorizer: TfidfVectorizer | None = None
+        self._matrix = None
+
+    def fit(self, recipes: list[dict[str, Any]]) -> int:
+        vectorizer = TfidfVectorizer(
+            max_features=120_000,
+            ngram_range=(1, 2),
+            min_df=2,
+            max_df=0.98,
+            sublinear_tf=True,
+            stop_words="english",
+        )
+        documents = [
+            " ".join(
+                str(recipe.get(field) or "")
+                for field in ("name", "description", "ingredients", "tags")
+            )
+            for recipe in recipes
+        ]
+        if not documents:
+            self._recipes, self._vectorizer, self._matrix = [], None, None
+            return 0
+        matrix = vectorizer.fit_transform(documents)
+        self._recipes = recipes
+        self._vectorizer = vectorizer
+        self._matrix = matrix
+        return matrix.shape[0]
+
+    def recommend(self, query: str, limit: int = 10) -> list[dict[str, Any]]:
+        if not query.strip() or self._vectorizer is None or self._matrix is None:
+            return []
+        query_vector = self._vectorizer.transform([query])
+        scores = cosine_similarity(query_vector, self._matrix).ravel()
+        # Argpartition avoids sorting the complete recipe catalogue.
+        import numpy as np
+        count = min(limit, scores.size)
+        if count == 0:
+            return []
+        indices = np.argpartition(scores, -count)[-count:]
+        indices = sorted(indices, key=lambda idx: (-float(scores[idx]), int(self._recipes[idx]["id"])))
+        return [
+            {
+                "external_recipe_id": int(self._recipes[idx]["id"]),
+                "name": self._recipes[idx]["name"],
+                "minutes": self._recipes[idx].get("minutes"),
+                "average_rating": self._recipes[idx].get("average_rating"),
+                "rating_count": self._recipes[idx].get("rating_count", 0),
+                "content_similarity": round(float(scores[idx]), 4),
+                "source": "Food.com public recipe dataset",
+            }
+            for idx in indices
+            if scores[idx] > 0
+        ]
