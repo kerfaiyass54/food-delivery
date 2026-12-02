@@ -1,97 +1,67 @@
 from contextlib import asynccontextmanager
-
-from bson import ObjectId
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
-from pymongo import DESCENDING
 
-from .agents import ExistingMealsAgent, QuantityBudgetAgent, ScheduleAgent
-from .config import settings
-from .kafka_rpc import KafkaRpcClient
-from .orchestrator import MealRecommendationOrchestrator
-from .schemas import RecommendationRequest
-
+from .api.health import router as health_router
+from .api.routes import router as recommendation_router
+from .application.agents.existing_meals_agent import ExistingMealsAgent
+from .application.agents.quantity_budget_agent import QuantityBudgetAgent
+from .application.agents.schedule_agent import ScheduleAgent
+from .application.generate_recommendation import GenerateRecommendation
+from .core.config import get_settings
+from .infrastructure.kafka.kafka_rpc_client import KafkaRpcClient
+from .infrastructure.mongo_client import MongoDatabase
+from .infrastructure.mongo_recommendation_repository import MongoRecommendationRepository
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    mongo = AsyncIOMotorClient(settings.mongodb_url, serverSelectionTimeoutMS=5000)
-    collection = mongo[settings.mongodb_database][settings.mongodb_collection]
-    await collection.create_index([("owner_id", 1), ("created_at", DESCENDING)])
-    common = {
-        "bootstrap_servers": settings.kafka_bootstrap_servers,
-        "client_id": settings.kafka_client_id,
-        "group_id": settings.kafka_group_id,
-        "timeout_seconds": settings.kafka_request_timeout_seconds,
-    }
+    settings = get_settings()
+    mongo = MongoDatabase(settings.mongodb_url, settings.mongodb_database)
     menu_rpc = KafkaRpcClient(
-        **common, request_topic=settings.kafka_menu_request_topic,
-        response_topic=settings.kafka_menu_response_topic,
+        settings.kafka_bootstrap_servers, settings.kafka_client_id, settings.kafka_group_id,
+        settings.kafka_menu_request_topic, settings.kafka_menu_response_topic,
+        settings.kafka_request_timeout_seconds,
     )
     budget_rpc = KafkaRpcClient(
-        **common, request_topic=settings.kafka_budget_request_topic,
-        response_topic=settings.kafka_budget_response_topic,
+        settings.kafka_bootstrap_servers, settings.kafka_client_id, settings.kafka_group_id,
+        settings.kafka_budget_request_topic, settings.kafka_budget_response_topic,
+        settings.kafka_request_timeout_seconds,
     )
-    await menu_rpc.start()
-    await budget_rpc.start()
-    app.state.mongo = mongo
-    app.state.orchestrator = MealRecommendationOrchestrator(
-        ScheduleAgent(), ExistingMealsAgent(menu_rpc), QuantityBudgetAgent(budget_rpc), collection
-    )
+    started_menu = False
+    started_budget = False
     try:
+        await mongo.check_connection()
+        repository = MongoRecommendationRepository(mongo.database[settings.mongodb_collection])
+        await repository.ensure_indexes()
+        await menu_rpc.start()
+        started_menu = True
+        await budget_rpc.start()
+        started_budget = True
+
+        app.state.settings = settings
+        app.state.mongo_database = mongo
+        app.state.recommendation_repository = repository
+        app.state.generate_recommendation = GenerateRecommendation(
+            ExistingMealsAgent(menu_rpc), QuantityBudgetAgent(budget_rpc),
+            ScheduleAgent(), repository,
+        )
         yield
     finally:
-        await menu_rpc.close()
-        await budget_rpc.close()
-        mongo.close()
+        if started_budget:
+            await budget_rpc.close()
+        if started_menu:
+            await menu_rpc.close()
+        await mongo.close()
 
-
-app = FastAPI(title="Owner Agentic Meal Recommendation", version="1.0.0", lifespan=lifespan)
-app.add_middleware(
-    CORSMiddleware, allow_origins=settings.allowed_origins, allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Content-Type"],
-)
-
-
-@app.get("/health")
-async def health(request: Request):
-    await request.app.state.mongo.admin.command("ping")
-    return {"status": "healthy", "service": settings.service_name}
-
-
-@app.post("/api/v1/recommendations", status_code=201)
-async def create_recommendation(payload: RecommendationRequest, request: Request):
-    try:
-        return await request.app.state.orchestrator.recommend(payload)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except TimeoutError as exc:
-        raise HTTPException(status_code=504, detail="A downstream Kafka agent timed out.") from exc
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Recommendation agents failed: {exc}") from exc
-
-
-@app.get("/api/v1/recommendations/{recommendation_id}")
-async def get_recommendation(recommendation_id: str, request: Request):
-    if not ObjectId.is_valid(recommendation_id):
-        raise HTTPException(status_code=404, detail="Recommendation not found.")
-    document = await request.app.state.mongo[settings.mongodb_database][settings.mongodb_collection].find_one(
-        {"_id": ObjectId(recommendation_id)}
+def create_app() -> FastAPI:
+    settings = get_settings()
+    application = FastAPI(title="Owner Agentic Meal Recommendation", version="2.0.0", lifespan=lifespan)
+    application.add_middleware(
+        CORSMiddleware, allow_origins=settings.allowed_origins, allow_credentials=False,
+        allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Content-Type", "Authorization"],
     )
-    if not document:
-        raise HTTPException(status_code=404, detail="Recommendation not found.")
-    document["id"] = str(document.pop("_id"))
-    return document
+    application.include_router(health_router)
+    application.include_router(recommendation_router)
+    return application
 
-
-@app.get("/api/v1/owners/{owner_id}/recommendations")
-async def list_recommendations(owner_id: int, request: Request, limit: int = 50):
-    if owner_id <= 0:
-        raise HTTPException(status_code=422, detail="owner_id must be positive.")
-    collection = request.app.state.mongo[settings.mongodb_database][settings.mongodb_collection]
-    cursor = collection.find({"owner_id": owner_id}).sort("created_at", DESCENDING).limit(min(max(limit, 1), 100))
-    results = []
-    async for document in cursor:
-        document["id"] = str(document.pop("_id"))
-        results.append(document)
-    return results
+app = create_app()

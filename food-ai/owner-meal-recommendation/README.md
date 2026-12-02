@@ -1,69 +1,50 @@
 # Owner Agentic Meal Recommendation
 
-A separate Python service that helps an owner discover a suitable meal/command proposal. It does not create an order and does not manage deliveries.
+A standalone FastAPI application that coordinates independent agents to prepare a meal/command proposal for an owner. It does not create commands or deliveries. The C# FoodDelivery API remains the source of truth for restaurant schedule, product catalogue, stock, client profile and budget.
 
-## Workflow
+## Architecture
 
-1. The API validates the requested date, time, duration, party size, and budget.
-2. The schedule agent validates the requested time window.
-3. The existing-meals agent asks the C# FoodDelivery service for the current available meals through Kafka.
-4. The quantity/budget agent asks the C# FoodDelivery service for client budget and quantity context through Kafka.
-5. The orchestrator combines both correlated replies into a recommendation and stores the result in MongoDB.
+```text
+src/meal_recommendation/
+├── api/                 # HTTP endpoints, transport schemas and dependencies
+├── application/         # Use case, command DTO and focused agents
+│   └── agents/          # Schedule, existing-meals and quantity/budget agents
+├── core/                # Centralized configuration
+├── domain/              # Recommendation aggregate and ports
+├── infrastructure/      # MongoDB and Kafka adapters
+└── main.py              # Composition root and lifecycle
+```
 
-The C# service remains the source of truth for menu, stock, client and budget information. This Python service stores recommendation workflow results only.
+The use case coordinates agents; agents depend on a request/reply port; Kafka and MongoDB are infrastructure adapters. The schedule agent validates the actual restaurant hours returned by the menu agent. Each Kafka agent has its own RPC client, consumer group, response topic and pending correlation map.
 
-## Run
+## Flow
+1. The owner submits client, date, start time, duration, party size and preferences.
+2. Existing-meals and quantity/budget agents issue independent Kafka requests in parallel.
+3. The C# bridge reads menu/schedule and client budget/stock from PostgreSQL and replies with the original request and correlation IDs.
+4. The schedule agent validates the selected window against the restaurant's configured opening hours and operating days.
+5. The use case persists a proposal in MongoDB. The owner reviews it and separately uses the existing command workflow.
 
-```bash
+## Run (PowerShell)
+```powershell
 cd food-ai/owner-meal-recommendation
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
+.venv\Scripts\activate
 pip install -e ".[test]"
-cp .env.example .env
-uvicorn meal_recommendation.main:app --reload --port 8016
+copy .env.example .env
+uvicorn meal_recommendation.main:app --reload --host 0.0.0.0 --port 8016
+pytest
 ```
 
-Kafka and MongoDB must be reachable. Configure the topic names to match the C# Kafka consumers/producers. The C# side must preserve the incoming `correlationId` and `requestId` in its response.
-
-## Kafka request/reply contract
-
-Request envelope:
-```json
-{
-  "requestId": "unique-request-uuid",
-  "correlationId": "unique-correlation-uuid",
-  "replyTo": "food.menu.lookup.responses",
-  "commandId": 123,
-  "payload": { "ownerId": 1, "requestedDate": "2026-12-10" }
-}
-```
-
-Response envelope:
-```json
-{
-  "requestId": "same-request-id",
-  "correlationId": "same-correlation-id",
-  "status": "success",
-  "data": {}
-}
-```
-
-The quantity/budget agent receives the selected `clientId`, requested portions, date, and preferences; it must retrieve the client budget from the C# service rather than accepting a budget supplied by the UI. There are two independent RPC clients and response consumers: the menu agent consumes only the menu response topic; the budget agent consumes only the budget response topic. Each maintains a pending-future map keyed by its unique correlation ID and resolves only the matching future. Unmatched/late replies are ignored. Requests have a timeout and are never completed by another agent's reply.
+MongoDB, Kafka and the C# API must be reachable. Configure identical Kafka topic names on both sides.
 
 ## API
-
-- `POST /api/v1/recommendations` with `ownerId`, `clientId`, `requestedDate`, `startTime`, `scheduleStart`, `scheduleEnd`, `durationMinutes`, `peopleCount`, and optional `preferences`.
+- `POST /api/v1/recommendations`
 - `GET /api/v1/recommendations/{recommendation_id}`
-- `GET /api/v1/owners/{owner_id}/recommendations`
+- `GET /api/v1/owners/{owner_id}/recommendations?limit=50`
 - `GET /health`
 
-The API produces a recommendation proposal only. The owner must review it and use the existing order workflow separately.
+## Request/reply contract
+Requests carry `requestId`, `correlationId`, `replyTo`, `commandId` and `payload`. Replies echo both IDs. A response is resolved only against the pending future registered for its correlation ID in that agent's dedicated consumer. Late or unknown replies are ignored; timeouts and downstream errors are surfaced.
 
-## Start the C# Kafka bridge
-
-The branch also adds `FoodDelivery.Api/Services/AgentKafkaBridgeService.cs`. The hosted service consumes both request topics, queries the existing PostgreSQL entities, and publishes replies with the original `requestId` and `correlationId`. It reads real restaurant opening hours and operating/off days for schedule validation, and reads `Client.Budget` plus available product stock/prices for the quantity plan. No entity, DTO, migration, or EF snapshot is changed.
-
-Configure the C# API with the values in `FoodDelivery.Api/.env.kafka.example` (ASP.NET Core environment-variable form uses double underscores), start Kafka, then start the C# API. Start this Python service after Kafka is reachable. The Python service uses the same topic names from `.env.example`.
-
-The menu reply's `data` contains `meals` and `restaurantSchedule`. The budget reply's `data` contains `budget`, `currency`, `quantityPlan`, `estimatedTotal`, and `remainingBudget`. The orchestrator uses the restaurant schedule from the menu reply and the client budget from the budget reply; the owner does not manually enter a budget.
+## Production considerations
+Use authenticated owner/client claims rather than caller-supplied IDs, verify owner/client relationships in the C# service, and add idempotency keys for recommendation generation. The recommendation is advisory only; stock and prices must be revalidated by the normal command workflow before order creation.
