@@ -21,7 +21,7 @@ export class CommandDescriptionsService {
   async submit(commandId: number, clientId: number, description: string): Promise<CommandDescription> {
     const config = await this.config.get();
     const baseUrl = config.commandDescriptionServiceUrl ?? 'http://localhost:8015';
-    return firstValueFrom(this.http.post<CommandDescription>(
+    return firstValueFrom(this.http.put<CommandDescription>(
       `${baseUrl}/api/v1/commands/${commandId}/description`,
       { clientId, ownerId: config.ownerId, description },
     ));
