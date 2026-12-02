@@ -22,11 +22,11 @@ class MealRecommendationOrchestrator:
 
         shared_context = {
             "ownerId": request.owner_id,
+            "clientId": request.client_id,
             "requestedDate": request.requested_date.isoformat(),
             "startTime": request.start_time.isoformat(),
             "durationMinutes": request.duration_minutes,
             "peopleCount": request.people_count,
-            "budget": request.budget,
             "preferences": request.preferences,
         }
         meals, quantity = await asyncio.gather(
@@ -37,7 +37,7 @@ class MealRecommendationOrchestrator:
             "summary": "Review the candidate meals and quantities before creating a command.",
             "candidateMeals": meals.get("meals", meals),
             "quantityPlan": quantity.get("quantityPlan", quantity),
-            "budget": request.budget,
+            "budget": quantity.get("budget"),
             "currency": quantity.get("currency", "EUR"),
         }
         document = {
