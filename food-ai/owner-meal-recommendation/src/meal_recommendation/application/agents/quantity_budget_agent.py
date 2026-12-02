@@ -42,9 +42,7 @@ class QuantityBudgetAgent:
             price = Decimal(str(product["unitPrice"]))
             stock = max(0, int(product.get("stock") or 0))
             affordable = int((remaining_budget / price).to_integral_value(rounding=ROUND_FLOOR))
-            products_left = len(eligible) - index
-            balanced_target = max(1, (remaining_portions + products_left - 1) // products_left)
-            quantity = min(stock, remaining_portions, affordable, balanced_target)
+            quantity = min(stock, remaining_portions, affordable)
             if quantity <= 0:
                 continue
 
