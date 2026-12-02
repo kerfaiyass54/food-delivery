@@ -37,6 +37,6 @@ export class OwnerDeliveryService {
   async updateDeliveryStatus(deliveryId: number, status: string): Promise<OwnerDelivery> {
     const { apiBaseUrl, ownerId } = await this.config.get();
     return firstValueFrom(this.http.patch<OwnerDelivery>(
-      `${apiBaseUrl}/owners/${ownerId}/deliveries/${deliveryId}/status`, { status }));
+      `${apiBaseUrl}/owners/${ownerId}/deliveries/${deliveryId}/status`, { status: ({ Done: 1, Broken: 2, Cancelled: 3 } as Record<string, number>)[status] }));
   }
 }
