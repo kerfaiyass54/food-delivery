@@ -23,7 +23,7 @@ public static class KeycloakAuthenticationExtensions
   });
   services.AddAuthorization(o=>{
    o.FallbackPolicy=new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
-   o.AddPolicy("AdminOnly",p=>p.RequireRole("admin"));o.AddPolicy("OwnerOnly",p=>p.RequireRole("owner"));o.AddPolicy("ChefOnly",p=>p.RequireRole("chef"));o.AddPolicy("ClientOnly",p=>p.RequireRole("client"));o.AddPolicy("DeliveryManOnly",p=>p.RequireRole("delivery-man"));
+   o.AddPolicy("AdminOnly",p=>p.RequireRole("admin"));o.AddPolicy("OwnerOnly",p=>p.RequireRole("owner","admin"));o.AddPolicy("ChefOnly",p=>p.RequireRole("chef","admin"));o.AddPolicy("ClientOnly",p=>p.RequireRole("client","admin"));o.AddPolicy("DeliveryManOnly",p=>p.RequireRole("delivery-man","admin"));
   });
   return services;
  }
