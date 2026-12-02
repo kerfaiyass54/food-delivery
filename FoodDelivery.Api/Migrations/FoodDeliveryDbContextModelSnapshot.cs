@@ -231,7 +231,7 @@ namespace FoodDelivery.Api.Migrations
 
                     b.HasIndex("RestaurantId", "Date");
 
-                    b.ToTable("Events", t => t.HasCheckConstraint("CK_Events_TicketPrice_Positive", "\\"TicketPrice\\" > 0"));
+                    b.ToTable("Events", t => t.HasCheckConstraint("CK_Events_TicketPrice_Positive", "\"TicketPrice\" > 0"));
                 });
 
             modelBuilder.Entity("FoodDelivery.Api.Entities.FoodOrder", b =>
