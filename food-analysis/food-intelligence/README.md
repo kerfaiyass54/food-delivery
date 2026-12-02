@@ -8,7 +8,7 @@ Independent FastAPI service that reads the existing FoodDelivery PostgreSQL sche
 cd food-analysis/food-intelligence
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -e .
+pip install -e ".[test]"
 Copy-Item .env.example .env
 uvicorn app.main:app --reload --port 8012
 ```
@@ -18,13 +18,21 @@ Set `DATABASE_URL` to a **read-only PostgreSQL account** and configure Elasticse
 ## API
 
 - `GET /health`
-- `POST /api/v1/index/rebuild` — requires `X-Admin-Api-Key`; rebuilds product documents from PostgreSQL.
+- `POST /api/v1/index/rebuild` — requires `X-Admin-Api-Key`; replaces the indexed product snapshot from PostgreSQL, including removal of stale product documents.
 - `GET /api/v1/analytics/overview`
 - `GET /api/v1/analytics/top-products?limit=10`
 - `GET /api/v1/analytics/by-type`
 - `GET /api/v1/search?q=pasta`
 
 Metrics use actual Product, Chef, Restaurant, Purchase, FoodOrder, and OrderProduct fields. Revenue from purchases uses the recorded purchase price; order revenue uses the current Product price because the current order line has no price snapshot. This is an estimate, not historical order revenue.
+
+## Test
+
+```powershell
+pytest
+```
+
+The tests mock Elasticsearch and do not require a running database or Elasticsearch instance.
 
 ## Data limitations
 
