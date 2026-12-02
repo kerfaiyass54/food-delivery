@@ -21,7 +21,8 @@ export class OwnerMealRecommendationComponent {
   readonly error = signal('');
   readonly result = signal<MealRecommendationResult | null>(null);
 
-  requestedDate = new Date().toISOString().slice(0, 10);
+  private readonly today = new Date();
+  requestedDate = [this.today.getFullYear(), String(this.today.getMonth() + 1).padStart(2, '0'), String(this.today.getDate()).padStart(2, '0')].join('-');
   startTime = '18:00';
   durationMinutes = 120;
   clientId = 0;
