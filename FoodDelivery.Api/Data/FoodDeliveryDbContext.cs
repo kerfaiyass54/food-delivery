@@ -156,6 +156,10 @@ public sealed class FoodDeliveryDbContext : DbContext
             entity.Property(x => x.Price).HasPrecision(18, 2);
             entity.HasCheckConstraint("CK_DeliveryMen_Speed_Positive", "\"Speed\" > 0");
             entity.HasCheckConstraint("CK_DeliveryMen_Price_NonNegative", "\"Price\" >= 0");
+            entity.HasData(
+                new DeliveryMan { Id = 1, Name = "Alex Morgan", Speed = 25.00m, Price = 4.50m },
+                new DeliveryMan { Id = 2, Name = "Sam Taylor", Speed = 30.00m, Price = 5.00m },
+                new DeliveryMan { Id = 3, Name = "Jordan Lee", Speed = 22.00m, Price = 4.00m });
         });
 
         modelBuilder.Entity<Delivery>(entity =>
