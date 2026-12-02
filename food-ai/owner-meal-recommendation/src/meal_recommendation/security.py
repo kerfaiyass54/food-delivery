@@ -31,8 +31,11 @@ class KeycloakAuthMiddleware(BaseHTTPMiddleware):
 
         issuer = os.getenv("KEYCLOAK_ISSUER", "").rstrip("/")
         audience = os.getenv("KEYCLOAK_AUDIENCE", "")
+        environment = (os.getenv("APP_ENV") or os.getenv("ENVIRONMENT") or "development").lower()
         if not issuer or not audience:
             return JSONResponse(status_code=503, content={"detail": "Authentication is not configured."})
+        if environment in {"prod", "production"} and not issuer.startswith("https://"):
+            return JSONResponse(status_code=503, content={"detail": "Production identity endpoints must use HTTPS."})
 
         authorization = request.headers.get("Authorization", "")
         scheme, _, token = authorization.partition(" ")
@@ -41,6 +44,8 @@ class KeycloakAuthMiddleware(BaseHTTPMiddleware):
                                 headers={"WWW-Authenticate": "Bearer"})
 
         jwks_url = os.getenv("KEYCLOAK_JWKS_URL") or f"{issuer}/protocol/openid-connect/certs"
+        if environment in {"prod", "production"} and not jwks_url.startswith("https://"):
+            return JSONResponse(status_code=503, content={"detail": "Production JWKS endpoints must use HTTPS."})
         try:
             signing_key = await run_in_threadpool(_jwks_client(jwks_url).get_signing_key_from_jwt, token)
             claims = jwt.decode(
