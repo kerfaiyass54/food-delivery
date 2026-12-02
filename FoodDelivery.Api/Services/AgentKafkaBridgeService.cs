@@ -67,6 +67,12 @@ public sealed class AgentKafkaBridgeService : BackgroundService
                 _logger.LogError(exception, "Kafka agent request could not be consumed");
                 continue;
             }
+            catch (KafkaException exception)
+            {
+                _logger.LogWarning(exception, "Kafka broker is temporarily unavailable; retrying");
+                await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
+                continue;
+            }
 
             if (message is null) continue;
             try
