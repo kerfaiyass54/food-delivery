@@ -117,7 +117,6 @@ export class DeliveryManMovementAnalyticsComponent implements OnDestroy {
         { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
       );
       this.info.set('Tracking started. GPS is recorded only for this active delivery.');
-      await this.load();
     } catch (error) {
       this.error.set(this.errorMessage(error, 'Could not start movement tracking.'));
     } finally {
