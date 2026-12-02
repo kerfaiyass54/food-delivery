@@ -12,7 +12,6 @@ export interface MealRecommendationRequest {
   scheduleEnd: string;
   durationMinutes: number;
   peopleCount: number;
-  budget: number;
   preferences: string[];
 }
 
