@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FoodDelivery.Api.Controllers;
 
-[ApiController, Route("api/owners/{ownerId:int}/orders")]
+[ApiController, Authorize(Policy = "OwnerOnly"), Route("api/owners/{ownerId:int}/orders")]
 public sealed class OwnerOrdersController : ControllerBase
 {
     private readonly IOwnerOrderService _orders;
