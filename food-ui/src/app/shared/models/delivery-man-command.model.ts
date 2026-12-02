@@ -5,6 +5,7 @@ export interface DeliveryManCommand {
     id: number;
     date: string;
     status: string;
+    price: number | null;
     foodOrderId: number;
     deliveryManId: number;
     deliveryManName: string;

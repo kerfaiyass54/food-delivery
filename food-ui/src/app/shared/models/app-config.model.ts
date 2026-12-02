@@ -6,3 +6,5 @@ export interface AppConfig {
   deliveryManId?: number;
   commandDescriptionServiceUrl?: string;
 }
+  analyticsBaseUrl?: string;
+}

@@ -266,6 +266,10 @@ namespace FoodDelivery.Api.Migrations
                     b.Property<int>("FoodOrderId")
                         .HasColumnType("integer");
 
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -279,6 +283,8 @@ namespace FoodDelivery.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("Deliveries");
+
+                    b.HasCheckConstraint("CK_Deliveries_Price_Positive_WhenSet", "\"Price\" IS NULL OR \"Price\" > 0");
                 });
 
             modelBuilder.Entity("FoodDelivery.Api.Entities.DeliveryMan", b =>
