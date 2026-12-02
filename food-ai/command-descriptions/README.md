@@ -1,37 +1,36 @@
 # Command Description Service
 
-A standalone FastAPI service that stores the client's natural-language description for an already-created command. It does not create or mutate FoodDelivery orders, products, deliveries, or EF Core entities.
+A separate FastAPI bounded context for client-authored instructions attached to an already-created command. It never creates or updates commands, products or deliveries; the C# FoodDelivery API remains their source of truth.
 
-## Responsibilities
+## Module structure
 
-- Accept a description associated with an existing `commandId` and `clientId`.
-- Persist descriptions in its own MongoDB collection.
-- Let the owner retrieve descriptions for commands belonging to their owner context.
-- Keep this concern separate from the C# order and delivery lifecycle.
-
-## Run locally
-
-```bash
-cd food-ai/command-descriptions
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
-pip install -e ".[test]"
-cp .env.example .env
-uvicorn command_descriptions.main:app --reload --port 8015
+```text
+src/command_descriptions/
+├── api/             # HTTP routes, schemas, dependencies and health
+├── application/     # Use cases and business validation
+├── core/            # Centralized configuration
+├── domain/          # Domain entity and repository port
+├── infrastructure/  # MongoDB adapters
+└── main.py          # Composition root and lifecycle
 ```
 
-Set `MONGODB_URL` to a reachable MongoDB instance. The service creates a unique index on `commandId` so one command has one current description.
-
 ## API
+- `POST /api/v1/commands/{command_id}/description`
+- `GET /api/v1/owners/{owner_id}/command-descriptions?limit=50`
+- `GET /api/v1/clients/{client_id}/command-descriptions?limit=50`
+- `GET /health`
 
-- `POST /api/v1/commands/{command_id}/description` — JSON: `{ "clientId": 12, "ownerId": 3, "description": "..." }`
-- `GET /api/v1/owners/{owner_id}/command-descriptions` — owner inbox, newest first.
-- `GET /api/v1/clients/{client_id}/command-descriptions` — client's submitted descriptions.
-- `GET /health` — process health.
+MongoDB enforces one current description per command with a unique index. Repeated submissions update that description. Lists are bounded and indexed.
 
-All IDs are validated as positive integers. Description text is trimmed and bounded. The API intentionally requires the client and owner IDs in the request, matching the current demo application's ID-based client/owner configuration. Before production exposure, replace these caller-supplied IDs with authenticated claims and verify command ownership against the C# API.
+## Run locally (PowerShell)
+```powershell
+cd food-ai/command-descriptions
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e ".[test]"
+copy .env.example .env
+uvicorn command_descriptions.main:app --reload --host 0.0.0.0 --port 8015
+pytest
+```
 
-## Data ownership
-
-MongoDB stores only the description document and timestamps. The C# API remains the source of truth for command/order details and deliveries. No order-delivery relationship or EF migration is introduced.
+Before production exposure, replace caller-supplied IDs with authenticated claims and verify command ownership against the C# service. The current demo UI still uses the repository's ID-based configuration; those IDs are not an authorization boundary.

@@ -1,10 +1,8 @@
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-
 class SubmitDescriptionRequest(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
-
+    model_config = ConfigDict(populate_by_name=True, str_strip_whitespace=True)
     client_id: int = Field(alias="clientId", gt=0)
     owner_id: int = Field(alias="ownerId", gt=0)
     description: str = Field(min_length=1, max_length=2000)
@@ -17,12 +15,12 @@ class SubmitDescriptionRequest(BaseModel):
             raise ValueError("Description must not be blank.")
         return value
 
-
 class CommandDescriptionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     id: str
-    command_id: int = Field(serialization_alias="commandId")
-    client_id: int = Field(serialization_alias="clientId")
-    owner_id: int = Field(serialization_alias="ownerId")
+    command_id: int
+    client_id: int
+    owner_id: int
     description: str
-    created_at: datetime = Field(serialization_alias="createdAt")
-    updated_at: datetime = Field(serialization_alias="updatedAt")
+    created_at: datetime
+    updated_at: datetime
