@@ -21,6 +21,9 @@ public static class KafkaSecurityExtensions
         if (!Enum.TryParse<SecurityProtocol>(protocolValue, true, out var protocol))
             throw new InvalidOperationException("Kafka:SecurityProtocol is invalid.");
 
+        if (environment.IsProduction() && protocol is not (SecurityProtocol.SaslSsl or SecurityProtocol.Ssl))
+            throw new InvalidOperationException("Production Kafka connections must use TLS (SASL_SSL or SSL).");
+
         config.SecurityProtocol = protocol;
         if (protocol is SecurityProtocol.SaslSsl or SecurityProtocol.SaslPlaintext)
         {
