@@ -78,7 +78,7 @@ public sealed class OwnerDeliveryService : IOwnerDeliveryService
         CancellationToken ct)
     {
         if (!Enum.TryParse<DeliveryStatus>(status, true, out var nextStatus) ||
-            !Enum.IsDefined(nextStatus))
+            !Enum.IsDefined(typeof(DeliveryStatus), nextStatus))
             return ServiceResult<DeliveryDto>.Invalid("Unknown delivery status.");
 
         var delivery = await _db.Deliveries
