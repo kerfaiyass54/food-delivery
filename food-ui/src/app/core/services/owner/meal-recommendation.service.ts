@@ -8,8 +8,6 @@ export interface MealRecommendationRequest {
   clientId: number;
   requestedDate: string;
   startTime: string;
-  scheduleStart: string;
-  scheduleEnd: string;
   durationMinutes: number;
   peopleCount: number;
   preferences: string[];
@@ -20,7 +18,7 @@ export class MealRecommendationService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(ApiConfigService);
 
-  async create(payload: Omit<MealRecommendationRequest, 'ownerId'>): Promise<any> {
+  async create(payload: Omit<MealRecommendationRequest, 'ownerId'>): Promise<unknown> {
     const config = await this.config.get();
     const baseUrl = config.mealRecommendationServiceUrl ?? 'http://localhost:8016';
     return firstValueFrom(this.http.post(
