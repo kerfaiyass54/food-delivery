@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
-import Keycloak, { KeycloakInstance } from 'keycloak-js';
+import Keycloak from 'keycloak-js';
 
 @Injectable({ providedIn: 'root' })
 export class KeycloakAuthService {
-  private readonly client: KeycloakInstance = new Keycloak({
+  private readonly client = new Keycloak({
     url: 'http://localhost:8080',
     realm: 'food-delivery',
     clientId: 'food-delivery-ui',
