@@ -4,6 +4,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ClientsService } from '../../../core/services/commerce/clients';
+import { CommandDescriptionsService } from '../../../core/services/commerce/command-descriptions.service';
 import { ProductDto } from '../../../shared/models/product.dto';
 
 @Component({
@@ -15,6 +16,8 @@ import { ProductDto } from '../../../shared/models/product.dto';
 })
 export class ClientShopComponent {
   readonly data = inject(ClientsService);
+  private readonly descriptions = inject(CommandDescriptionsService);
+  commandDescription = '';
   readonly products = signal<ProductDto[]>([]);
   readonly loading = signal(false);
   readonly actionProductId = signal<number | null>(null);
@@ -150,12 +153,24 @@ export class ClientShopComponent {
     this.success.set('');
     this.placingOrder.set(true);
     try {
-      await this.data.createOrder(clientId, {
+      const created = await this.data.createOrder(clientId, {
         products: items.map(item => ({ productId: item.product.id, quantity: item.quantity })),
         time: `${this.orderTime}:00`,
       });
+      const description = this.commandDescription.trim();
+      let descriptionSaved = true;
+      if (description) {
+        try {
+          await this.descriptions.submit(created.id, clientId, description);
+        } catch {
+          descriptionSaved = false;
+        }
+      }
       this.cart.set({});
-      this.success.set('Your command has been sent to the chef. You can follow its status in Orders.');
+      this.commandDescription = '';
+      this.success.set(descriptionSaved
+        ? 'Your command has been sent to the chef. You can follow its status in Orders.'
+        : 'Your command was placed, but its description could not be saved. Please contact the owner.');
       await this.refreshProducts();
     } catch (error) {
       this.error.set(this.message(error, 'The command could not be placed.'));

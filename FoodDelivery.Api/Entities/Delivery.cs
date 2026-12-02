@@ -10,6 +10,9 @@ public class Delivery
 
     public DeliveryStatus Status { get; set; } = DeliveryStatus.Pending;
 
+    [Range(typeof(decimal), "0.01", "9999999999999999.99")]
+    public decimal? Price { get; set; }
+
     // Unique FK: one order can have at most one delivery.
     public int FoodOrderId { get; set; }
     [Required] public FoodOrder FoodOrder { get; set; } = null!;

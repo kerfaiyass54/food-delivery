@@ -49,6 +49,7 @@
           </div>
         }
       </div>
+      <label class="command-description-field">Description for the chef (optional) <textarea [(ngModel)]="commandDescription" name="command-description" maxlength="2000" rows="3" placeholder="Describe special requests, preferences, or details for this command…"></textarea></label>
       <div class="command-checkout">
         <label>Preferred time <input type="time" [(ngModel)]="orderTime" name="command-time" /></label>
         <div class="command-total"><small>ESTIMATED TOTAL</small><b>{{ cartTotal() | number: '1.2-2' }}</b></div>

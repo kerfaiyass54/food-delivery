@@ -12,6 +12,7 @@ export const OWNER_ROUTES: Routes = [
       { path: 'deliveries', loadComponent: () => import('./deliveries/owner-deliveries').then(module => module.OwnerDeliveriesComponent) },
       { path: 'candidatures', loadComponent: () => import('./candidatures/candidatures').then(module => module.CandidaturesComponent) },
       { path: 'meal-recommendation', loadComponent: () => import('./meal-recommendation/meal-recommendation').then(module => module.OwnerMealRecommendationComponent) },
+      { path: 'command-descriptions', loadComponent: () => import('./command-descriptions/command-descriptions').then(module => module.OwnerCommandDescriptionsComponent) },
     ],
   },
 ];

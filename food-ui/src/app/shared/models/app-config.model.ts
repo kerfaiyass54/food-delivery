@@ -5,4 +5,7 @@ export interface AppConfig {
   clientId?: number;
   deliveryManId?: number;
   mealRecommendationServiceUrl?: string;
+  commandDescriptionServiceUrl?: string;
+}
+  analyticsBaseUrl?: string;
 }
