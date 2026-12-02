@@ -48,13 +48,22 @@ def ensure_index(client: Elasticsearch, index: str) -> None:
 
 def bulk_index(documents: list[dict], client: Elasticsearch, index: str) -> int:
     ensure_index(client, index)
+    # A rebuild must also remove products deleted from PostgreSQL.
+    client.delete_by_query(
+        index=index,
+        query={"match_all": {}},
+        conflicts="proceed",
+        refresh=True,
+    )
+    if not documents:
+        return 0
+
     actions = (
         {"_index": index, "_id": str(document["product_id"]), "_source": document}
         for document in documents
     )
-    if not documents:
-        return 0
     succeeded, errors = helpers.bulk(client, actions, raise_on_error=False)
     if errors:
         raise RuntimeError(f"Elasticsearch failed to index {len(errors)} product documents")
+    client.indices.refresh(index=index)
     return succeeded
