@@ -182,6 +182,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS "IX_Deliveries_FoodOrderId"
     ON "Deliveries" ("FoodOrderId");
 CREATE INDEX IF NOT EXISTS "IX_Deliveries_DeliveryManId"
     ON "Deliveries" ("DeliveryManId");
+CREATE INDEX IF NOT EXISTS "IX_DeliveryMen_Name"
+    ON "DeliveryMen" ("Name");
 CREATE INDEX IF NOT EXISTS "IX_Orders_ClientId_Date"
     ON "Orders" ("ClientId", "Date" DESC);
 CREATE INDEX IF NOT EXISTS "IX_Orders_ChefId_Date"
