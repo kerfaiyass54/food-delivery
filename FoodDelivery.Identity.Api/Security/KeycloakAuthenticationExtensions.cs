@@ -14,7 +14,7 @@ public static class KeycloakAuthenticationExtensions
   var audience=section["Audience"]??throw new InvalidOperationException("Authentication:Keycloak:Audience is required.");
   services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options=>{
    options.Authority=authority.TrimEnd('/');options.RequireHttpsMetadata=section.GetValue("RequireHttpsMetadata",true);options.MapInboundClaims=false;
-   options.TokenValidationParameters=new TokenValidationParameters{ValidateIssuer=true,ValidIssuer=authority.TrimEnd('/'),ValidateAudience=true,ValidAudience=audience,ValidateLifetime=true,RequireExpirationTime=true,ClockSkew=TimeSpan.FromSeconds(60),NameClaimType="preferred_username",RoleClaimType="roles"};
+   options.TokenValidationParameters=new TokenValidationParameters{ValidateIssuer=true,ValidIssuer=authority.TrimEnd('/'),ValidateAudience=true,ValidAudience=audience,ValidateLifetime=true,RequireExpirationTime=true,RequireSignedTokens=true,ValidateIssuerSigningKey=true,ValidAlgorithms=new[] { SecurityAlgorithms.RsaSha256 },ClockSkew=TimeSpan.FromSeconds(60),NameClaimType="preferred_username",RoleClaimType="roles"};
    options.Events=new JwtBearerEvents{OnTokenValidated=context=>{
     var claim=context.Principal?.FindFirst("realm_access")?.Value;
     if(!string.IsNullOrWhiteSpace(claim)){try{using var doc=JsonDocument.Parse(claim);if(doc.RootElement.TryGetProperty("roles",out var roles)){var identity=context.Principal?.Identity as ClaimsIdentity;foreach(var role in roles.EnumerateArray())if(role.GetString() is {Length:>0} name)identity?.AddClaim(new Claim("roles",name));}}catch(JsonException){context.Fail("Invalid realm role claim.");}}
