@@ -36,7 +36,7 @@ class QuantityBudgetAgent:
         ]
         plan: list[dict[str, Any]] = []
 
-        for index, product in enumerate(eligible):
+        for product in eligible:
             if remaining_portions <= 0 or remaining_budget <= 0:
                 break
             price = Decimal(str(product["unitPrice"]))
