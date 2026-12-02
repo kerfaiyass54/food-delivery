@@ -22,6 +22,14 @@ public sealed class EventsController : ControllerBase
   return Ok(rows.Select(ToDto).ToList());
  }
 
+ [HttpGet("api/events/{eventId:int}")]
+ public async Task<ActionResult<EventDto>> GetById(int eventId, CancellationToken ct)
+ {
+  var item = await _db.Events.AsNoTracking().Include(x => x.Restaurant).Include(x => x.Tickets)
+   .SingleOrDefaultAsync(x => x.Id == eventId, ct);
+  return item is null ? NotFound(new ProblemDetails { Title = "Event not found" }) : Ok(ToDto(item));
+ }
+
  [HttpGet("api/owners/{ownerId:int}/events")]
  public async Task<ActionResult<IReadOnlyList<EventDto>>> OwnerEvents(int ownerId, CancellationToken ct)
  {
