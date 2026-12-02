@@ -158,8 +158,8 @@ public sealed class AgentKafkaBridgeService : BackgroundService
             {
                 timeOpen = restaurant.TimeOpen,
                 timeClose = restaurant.TimeClose,
-                operatingDays = restaurant.OperatingDays.Select(x => x.Day.Name),
-                offDays = restaurant.OffDays.Select(x => x.Day.Name)
+                operatingDays = restaurant.OperatingDays.Select(x => x.Day.Name).ToArray(),
+                offDays = restaurant.OffDays.Select(x => x.Day.Name).ToArray()
             }
         };
     }
