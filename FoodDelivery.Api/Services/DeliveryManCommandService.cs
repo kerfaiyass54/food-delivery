@@ -45,11 +45,7 @@ public sealed class DeliveryManCommandService : IDeliveryManCommandService
 
         await using var transaction = await _db.Database.BeginTransactionAsync(ct);
         var delivery = await _db.Deliveries
-            .FromSqlInterpolated($"""
-                SELECT * FROM "Deliveries"
-                WHERE "Id" = {deliveryId} AND "DeliveryManId" = {deliveryManId}
-                FOR UPDATE
-                """)
+            .FromSqlInterpolated($"SELECT * FROM \"Deliveries\" WHERE \"Id\" = {deliveryId} AND \"DeliveryManId\" = {deliveryManId} FOR UPDATE")
             .SingleOrDefaultAsync(ct);
 
         if (delivery is null)
