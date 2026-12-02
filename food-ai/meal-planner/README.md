@@ -1,56 +1,79 @@
 # Agentic Meal Planner
 
-LangGraph orchestrates three focused nodes: restaurant/menu availability, general food-preference guidance, and budget selection. This initial implementation is deterministic and does not require an LLM key.
+A layered Python service using LangGraph to create a **preview** from the real FoodDelivery menu. It does not create orders and does not infer medical or nutritional needs.
 
-## Run
+## Structure
+
+```text
+meal-planner/
+├── src/meal_planner/
+│   ├── api/                 # HTTP schemas, routes, FastAPI application
+│   ├── application/         # LangGraph orchestration and scheduling policies
+│   ├── domain/              # Menu models, availability rules, ports
+│   ├── infrastructure/
+│   │   ├── postgres/        # Read-only menu repository
+│   │   └── menu_cache.py    # Shared short-lived catalogue snapshot
+│   └── config.py
+├── tests/
+└── pyproject.toml
+```
+
+## Run on Windows PowerShell
 
 ```powershell
 cd food-ai/meal-planner
 py -3.11 -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -e ".[test]"
 Copy-Item .env.example .env
-uvicorn app.main:app --reload --port 8014
+uvicorn meal_planner.api.main:app --reload --port 8014
 ```
 
-Set `DATABASE_URL` to a read-only PostgreSQL connection. Interactive API documentation is available at `http://localhost:8014/docs`.
+Configure `DATABASE_URL` in `.env`. Use a SELECT-only PostgreSQL account. API docs: `http://localhost:8014/docs`.
 
-## Preview request
+## Workflow responsibilities
+
+1. **Restaurant/menu node:** fetches one menu snapshot, cached briefly, and evaluates open status, weekday, off days, opening hours, stock and price.
+2. **Preference node:** ranks items using only the client's explicitly supplied text preferences. If there are no matches, it retains the broader available menu and explains why.
+3. **Budget node:** allocates at most one unique product per day, respects the caller-supplied budget, and prefers menu-type variety when prices allow it.
+
+The nodes are orchestrated by LangGraph, while business rules live in testable application/domain modules. No LLM key is required for this deterministic workflow.
+
+## Request
 
 ```json
 {
   "start_date": "2026-12-03",
   "days": 3,
   "budget_limit": 45.00,
-  "preferred_terms": ["pasta", "Italian"]
+  "preferred_terms": ["pasta", "Italian"],
+  "requested_time": "18:30:00"
 }
 ```
 
-POST the JSON to `/api/v1/meal-plans/preview`. The caller supplies the budget limit; this version does not read a client profile or access `Client.Weight`. The response is a preview only; it never creates orders.
+Send to `POST /api/v1/meal-plans/preview`. The caller supplies the budget; the service does not read client weight or profile details. Dates must be today or within the next 90 days. The API returns a preview only.
+
+## Efficiency and consistency
+
+- One SQL catalogue read is reused across requests for the configured TTL (`MENU_CACHE_TTL_SECONDS`, default 30).
+- Each preview filters the in-memory snapshot for all requested dates; no per-day SQL queries.
+- Menu candidates are scanned once per date by the budget allocator rather than repeatedly sorted.
+- The API caps plan horizon at seven days and budget at 10,000 currency units to bound work.
+- Cache invalidation/reload and database read errors are explicit infrastructure concerns, not hidden inside agent nodes.
+
+## Data limits
+
+- Product has no verified ingredients, allergens, nutrition facts, serving sizes, or customer ratings. The planner cannot certify nutrition balance or allergen suitability.
+- Client.Weight is not queried or used. The service does not provide weight-loss, calorie-target, or medical advice.
+- Restaurant status uses the existing enum value `2` for Open. Overnight hours are associated with the weekday on which the restaurant opened.
+- Product price and stock can change after a preview; it is not a reservation or stock guarantee.
 
 ## Tests
 
-Run the database-independent tests:
-
 ```powershell
-python -m pytest -q
-python -m compileall -q app tests
+pytest -q
+python -m compileall -q src tests
 ```
 
-GitHub Actions runs these checks when files in this service change. The tests mock the menu data source; they do not require a live PostgreSQL server.
-
-## Agent responsibilities
-
-1. **Restaurant/menu agent:** reads products, chef/restaurant relationships, stock, price, restaurant status, opening times, operating days, and off days.
-2. **Food guidance agent:** applies the client's explicit text preferences and reports data limitations. It does not infer a diet, medical condition, calorie target, or weight goal.
-3. **Budget agent:** selects in-stock menu items that fit the supplied budget and avoids repeating the same product in the preview.
-
-## Important schema and safety limits
-
-- `Client.Weight` is deliberately not queried or used. Weight alone cannot establish nutritional requirements, and this service does not provide weight-loss or medical advice.
-- Product currently has no verified nutrition facts, ingredients, allergens, or serving size. The planner therefore cannot certify nutrition balance or allergen suitability; users must confirm ingredient/allergen details with the restaurant.
-- A restaurant must have `Status=Open` and the target weekday in its operating-day list, with off days taking precedence. Overnight opening windows are associated with the weekday on which the restaurant opened.
-- Product prices and stock are live catalogue values; a preview is not a reservation or stock guarantee.
-- The supplied budget is used only as the preview spending cap. The API does not expose client profile details.
-
-For production, add authenticated client ownership checks, a short-lived menu cache, structured preference fields, consent controls, plan persistence, and an explicit confirmation flow before any order is created.
+Unit tests use fake menu repositories/data and do not require a live PostgreSQL server.
