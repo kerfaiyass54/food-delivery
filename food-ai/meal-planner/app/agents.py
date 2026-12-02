@@ -2,7 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
-from app.catalog import is_restaurant_open, load_client_budget, load_menu
+from app.catalog import is_restaurant_open, load_menu
 from app.schemas import MealPlanRequest
 
 
@@ -47,12 +47,7 @@ def food_guidance_agent(state: dict[str, Any]) -> dict[str, Any]:
 
 def budget_agent(state: dict[str, Any]) -> dict[str, Any]:
     request: MealPlanRequest = state["request"]
-    if request.budget_limit is not None:
-        budget = request.budget_limit
-    else:
-        budget = load_client_budget(request.client_id)
-        if budget is None:
-            raise ValueError("Client not found or no budget is available.")
+    budget = request.budget_limit
     remaining = Decimal(budget)
     selected = []
     used_products: set[int] = set()
@@ -60,7 +55,6 @@ def budget_agent(state: dict[str, Any]) -> dict[str, Any]:
     notes = list(state.get("notes", []))
 
     for target_date, products in sorted(state["menus_by_date"].items()):
-        # Prefer an unused product type, then the least expensive item that fits.
         candidates = sorted(
             products,
             key=lambda item: (
