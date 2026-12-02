@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using FoodDelivery.Api.Contracts.Commerce;
 using FoodDelivery.Api.Services;
+using FoodDelivery.Api.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FoodDelivery.Api.Controllers;
 
-[ApiController, Route("api/delivery-men/{deliveryManId:int}/commands")]
+[ApiController, Authorize(Policy = "DeliveryManOnly"), Route("api/delivery-men/{deliveryManId:int}/commands")]
 public sealed class DeliveryManCommandsController : ControllerBase
 {
     private readonly IDeliveryManCommandService _commands;
@@ -16,6 +17,7 @@ public sealed class DeliveryManCommandsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAssigned(int deliveryManId, CancellationToken ct)
     {
+        if (!User.CanAccessResource("delivery_man_id", deliveryManId)) return Forbid();
         var result = await _commands.GetAssignedCommandsAsync(deliveryManId, ct);
         if (result.NotFound) return NotFound();
         if (!result.Succeeded) return BadRequest(new ProblemDetails { Detail = result.Error });
@@ -29,6 +31,7 @@ public sealed class DeliveryManCommandsController : ControllerBase
         [FromBody] SetDeliveryPriceRequest request,
         CancellationToken ct)
     {
+        if (!User.CanAccessResource("delivery_man_id", deliveryManId)) return Forbid();
         var result = await _commands.SetDeliveryPriceAsync(
             deliveryManId, deliveryId, request.Price, ct);
 
@@ -45,6 +48,7 @@ public sealed class DeliveryManCommandsController : ControllerBase
         [FromBody] UpdateDeliveryStatusRequest request,
         CancellationToken ct)
     {
+        if (!User.CanAccessResource("delivery_man_id", deliveryManId)) return Forbid();
         var result = await _commands.UpdateDeliveryStatusAsync(
             deliveryManId, deliveryId, request.Status, ct);
 
