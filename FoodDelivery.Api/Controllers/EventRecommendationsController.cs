@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using FoodDelivery.Api.Contracts.EventRecommendations;
 using FoodDelivery.Api.Data;
 using FoodDelivery.Api.Services.EventRecommendations;
+using FoodDelivery.Api.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,6 +25,7 @@ public sealed class EventRecommendationsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> RequestSuggestions(int clientId, CancellationToken cancellationToken)
     {
+        if (!User.CanAccessResource("client_id", clientId)) return Forbid();
         var client = await _db.Clients.AsNoTracking()
             .SingleOrDefaultAsync(x => x.Id == clientId, cancellationToken);
         if (client is null)
@@ -43,6 +45,7 @@ public sealed class EventRecommendationsController : ControllerBase
     public async Task<ActionResult<EventRecommendationResponse>> GetLatest(int clientId,
         [FromQuery] int limit = 5, CancellationToken cancellationToken = default)
     {
+        if (!User.CanAccessResource("client_id", clientId)) return Forbid();
         if (limit is < 1 or > 5)
             return BadRequest(new ProblemDetails { Title = "Limit must be between 1 and 5." });
         if (!await _db.Clients.AnyAsync(x => x.Id == clientId, cancellationToken))
