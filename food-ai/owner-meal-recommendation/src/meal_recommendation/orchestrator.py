@@ -15,8 +15,7 @@ class MealRecommendationOrchestrator:
 
     async def recommend(self, request) -> dict[str, Any]:
         schedule = await self.schedule_agent.run(
-            request.requested_date, request.start_time, request.duration_minutes
-        )
+            request.requested_date, request.start_time, request.duration_minutes,\n            request.schedule_start, request.schedule_end\n        )
         if not schedule["valid"]:
             raise ValueError(schedule["reason"])
 
