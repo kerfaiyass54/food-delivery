@@ -7,8 +7,8 @@ export const OWNER_ROUTES: Routes = [
     component: OwnerShellComponent,
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'restaurant' },
-      { path: 'events', loadComponent: () => import('./events/events').then(module => module.OwnerEventsComponent) },
       { path: 'restaurant', loadComponent: () => import('./restaurant-details/restaurant-details').then(module => module.RestaurantDetailsComponent) },
+      { path: 'events', loadComponent: () => import('./events/events').then(module => module.OwnerEventsComponent) },
       { path: 'chefs', loadComponent: () => import('./chefs/chefs').then(module => module.ChefsComponent) },
       { path: 'deliveries', loadComponent: () => import('./deliveries/owner-deliveries').then(module => module.OwnerDeliveriesComponent) },
       { path: 'candidatures', loadComponent: () => import('./candidatures/candidatures').then(module => module.CandidaturesComponent) },
