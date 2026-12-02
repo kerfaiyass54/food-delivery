@@ -15,6 +15,7 @@ export class ClientShellComponent {
   readonly name = computed(() => this.data.client()?.name ?? 'Your table');
   readonly navigation = [
     { label: 'Discover food', icon: 'cart', route: '/client/shop' },
+    { label: 'Events', icon: 'calendar', route: '/client/events' },
     { label: 'Orders & purchases', icon: 'orders', route: '/client/orders' },
     { label: 'Your profile', icon: 'account', route: '/client/profile' },
     { label: 'Book tickets', icon: 'ticket', route: '/client/event-tickets' },

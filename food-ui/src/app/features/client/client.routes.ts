@@ -11,6 +11,7 @@ export const CLIENT_ROUTES: Routes = [
         path: 'shop',
         loadComponent: () => import('./shop/shop').then(module => module.ClientShopComponent),
       },
+      { path: 'events', loadComponent: () => import('./events/events').then(module => module.ClientEventsComponent) },
       {
         path: 'orders',
         loadComponent: () => import('./orders/orders').then(module => module.ClientOrdersComponent),
