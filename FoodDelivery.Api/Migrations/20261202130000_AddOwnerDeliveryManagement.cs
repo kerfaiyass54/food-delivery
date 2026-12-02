@@ -15,7 +15,7 @@ public sealed class AddOwnerDeliveryManagement : Migration
    Speed=t.Column<decimal>(type:"numeric(8,2)",precision:8,scale:2,nullable:false),
    Price=t.Column<decimal>(type:"numeric(18,2)",precision:18,scale:2,nullable:false),
    IsAvailable=t.Column<bool>(type:"boolean",nullable:false,defaultValue:true)
-  },constraints:t=>t.PrimaryKey("PK_DeliveryMen",x=>x.Id));
+  },constraints:t=>{\n   t.PrimaryKey("PK_DeliveryMen",x=>x.Id);\n   t.CheckConstraint("CK_DeliveryMen_Speed_Positive", "\\\"Speed\\\" > 0");\n   t.CheckConstraint("CK_DeliveryMen_Price_NonNegative", "\\\"Price\\\" >= 0");\n  });
   m.CreateTable(name:"Deliveries",columns:t=>new {
    Id=t.Column<int>(type:"integer",nullable:false).Annotation("Npgsql:ValueGenerationStrategy",Npgsql.EntityFrameworkCore.PostgreSQL.Metadata.NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
    Date=t.Column<DateTimeOffset>(type:"timestamp with time zone",nullable:false),

@@ -204,7 +204,7 @@ namespace FoodDelivery.Api.Migrations
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("integer");
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-                    b.Property<bool>("IsAvailable").HasColumnType("boolean");
+                    b.Property<bool>("IsAvailable").HasDefaultValue(true).HasColumnType("boolean");
                     b.Property<string>("Name").IsRequired().HasMaxLength(150).HasColumnType("character varying(150)");
                     b.Property<decimal>("Price").HasPrecision(18, 2).HasColumnType("numeric(18,2)");
                     b.Property<decimal>("Speed").HasPrecision(8, 2).HasColumnType("numeric(8,2)");
