@@ -85,6 +85,13 @@ The identity database should retain a unique mapping from Keycloak `sub` to the 
 
 Set the variables in each service's own environment or secret store. Do not commit .env files, access tokens, client secrets, private keys or production JWKS material. Local HTTP Keycloak metadata may be used only in development; production must use HTTPS. Configure CORS to allow the Authorization header, but remember CORS is not an authorization control.
 
+Set `APP_ENV=production` or `ENVIRONMENT=Production` for Python services. The middleware rejects HTTP issuer/JWKS URLs in production. The .NET APIs reject HTTP Keycloak metadata outside Development, and the Identity Admin client rejects a non-HTTPS Keycloak Admin URL outside Development.
+
+The .NET Event Recommendation integration forwards the already validated caller's bearer token to the Python endpoint because this synchronous call needs delegated client identity. It refuses to forward that token over HTTP outside Development. Do not use this forwarding pattern for background workers.
+
+Production data connections must also use verified TLS: PostgreSQL `sslmode=verify-full` (or equivalent driver settings), MongoDB TLS with certificate validation, Elasticsearch HTTPS with certificate validation, and Redis TLS if Redis is enabled. Keep these services on private networks, use least-privilege database users, rotate credentials and never log connection strings or bearer tokens.
+
+
 Kafka consumers and background workers are not protected by HTTP middleware. The .NET Confluent clients and the Python aiokafka clients now support environment-driven TLS/SASL configuration. In production, the application refuses to start Kafka clients without encrypted transport (`SASL_SSL` or `SSL`). Configure:
 - .NET: `Kafka__SecurityProtocol=SaslSsl`, `Kafka__SaslMechanism=ScramSha512` (or broker-supported mechanism), `Kafka__SaslUsername`, `Kafka__SaslPassword`, and optionally `Kafka__SslCaLocation`.
 - Python: `APP_ENV=production`, `KAFKA_SECURITY_PROTOCOL=SASL_SSL`, `KAFKA_SASL_MECHANISM=SCRAM-SHA-512`, `KAFKA_SASL_USERNAME`, `KAFKA_SASL_PASSWORD`, and optionally `KAFKA_SSL_CA_FILE`.
