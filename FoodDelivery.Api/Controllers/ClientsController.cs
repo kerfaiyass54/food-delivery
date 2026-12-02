@@ -35,8 +35,8 @@ public sealed class ClientsController : ControllerBase
     }
     [Authorize(Policy = "ClientOnly")]
     [HttpGet("{clientId:int}/purchases")]
-    public async Task<ActionResult<IReadOnlyList<PurchaseDto>>> Purchases(int clientId, CancellationToken ct) =>
-        {
+    public async Task<ActionResult<IReadOnlyList<PurchaseDto>>> Purchases(int clientId, CancellationToken ct)
+    {
         if (!User.CanAccessResource("client_id", clientId)) return Forbid();
         return ControllerResultMapper.Map(this, await _purchases.GetByClientAsync(clientId, ct), _logger);
     }
@@ -50,8 +50,8 @@ public sealed class ClientsController : ControllerBase
     }
     [Authorize(Policy = "ClientOnly")]
     [HttpGet("{clientId:int}/orders")]
-    public async Task<ActionResult<IReadOnlyList<OrderDto>>> Orders(int clientId, CancellationToken ct) =>
-        {
+    public async Task<ActionResult<IReadOnlyList<OrderDto>>> Orders(int clientId, CancellationToken ct)
+    {
         if (!User.CanAccessResource("client_id", clientId)) return Forbid();
         return ControllerResultMapper.Map(this, await _clients.GetOrdersAsync(clientId, ct), _logger);
     }
