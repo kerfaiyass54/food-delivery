@@ -724,6 +724,8 @@ namespace FoodDelivery.Api.Migrations
 
             modelBuilder.Entity("FoodDelivery.Api.Entities.FoodOrder", b =>
                 {
+                    b.Navigation("Delivery");
+
                     b.Navigation("Products");
                 });
 
