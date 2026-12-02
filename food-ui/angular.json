@@ -30,7 +30,8 @@
               "node_modules/bootstrap-icons/font/bootstrap-icons.min.css",
               "src/app/features/owner/restaurant-details/restaurant-details.css",
               "src/app/features/delivery-man/movement-analytics/delivery-man-movement-analytics.css",
-              "src/styles.css"
+              "src/styles.css",
+              "src/styles/events-design-system.css"
             ]
           },
           "configurations": {
