@@ -21,6 +21,8 @@ public sealed class FoodDeliveryDbContext : DbContext
     public DbSet<Purchase> Purchases => Set<Purchase>();
     public DbSet<FoodOrder> Orders => Set<FoodOrder>();
     public DbSet<OrderProduct> OrderProducts => Set<OrderProduct>();
+    public DbSet<DeliveryMan> DeliveryMen => Set<DeliveryMan>();
+    public DbSet<Delivery> Deliveries => Set<Delivery>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -108,6 +110,7 @@ public sealed class FoodDeliveryDbContext : DbContext
             entity.Property(x => x.Weight).HasPrecision(8, 2);
             entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         });
+
         modelBuilder.Entity<Product>(entity =>
         {
             entity.HasOne(x => x.Chef).WithMany(x => x.Products).HasForeignKey(x => x.ChefId)
@@ -117,6 +120,7 @@ public sealed class FoodDeliveryDbContext : DbContext
             entity.HasCheckConstraint("CK_Products_Price_Positive_WhenSet", "\"Price\" IS NULL OR \"Price\" > 0");
             entity.HasIndex(x => new { x.ChefId, x.Name });
         });
+
         modelBuilder.Entity<Purchase>(entity =>
         {
             entity.Property(x => x.Price).HasPrecision(18, 2);
@@ -125,20 +129,44 @@ public sealed class FoodDeliveryDbContext : DbContext
             entity.HasOne(x => x.Product).WithMany(x => x.Purchases).HasForeignKey(x => x.ProductId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+
         modelBuilder.Entity<FoodOrder>(entity =>
         {
             entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(x => x.TotalPrice).HasPrecision(18, 2);
             entity.HasOne(x => x.Client).WithMany(x => x.Orders).HasForeignKey(x => x.ClientId)
                 .OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(x => x.Chef).WithMany(x => x.Orders).HasForeignKey(x => x.ChefId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+
         modelBuilder.Entity<OrderProduct>(entity =>
         {
             entity.HasKey(x => new { x.OrderId, x.ProductId });
             entity.HasOne(x => x.Order).WithMany(x => x.Products).HasForeignKey(x => x.OrderId)
                 .OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(x => x.Product).WithMany(x => x.OrderProducts).HasForeignKey(x => x.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<DeliveryMan>(entity =>
+        {
+            entity.Property(x => x.Name).IsRequired().HasMaxLength(150);
+            entity.Property(x => x.Speed).HasPrecision(8, 2);
+            entity.Property(x => x.Price).HasPrecision(18, 2);
+            entity.HasCheckConstraint("CK_DeliveryMen_Speed_Positive", "\"Speed\" > 0");
+            entity.HasCheckConstraint("CK_DeliveryMen_Price_NonNegative", "\"Price\" >= 0");
+        });
+
+        modelBuilder.Entity<Delivery>(entity =>
+        {
+            entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            entity.HasIndex(x => x.FoodOrderId).IsUnique();
+            entity.HasOne(x => x.FoodOrder).WithOne(x => x.Delivery)
+                .HasForeignKey<Delivery>(x => x.FoodOrderId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.DeliveryMan).WithMany(x => x.Deliveries)
+                .HasForeignKey(x => x.DeliveryManId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }
