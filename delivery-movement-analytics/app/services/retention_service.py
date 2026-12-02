@@ -12,7 +12,7 @@ async def purge_expired_movement_data() -> dict[str, int]:
     cutoff = datetime.now(timezone.utc) - timedelta(days=settings.gps_retention_days)
     async with SessionFactory() as db:
         points = await db.execute(delete(MovementPoint).where(MovementPoint.captured_at < cutoff))
-        analyses = await db.execute(delete(MovementAnalysis).where(MovementAnalysis.period_end < cutoff))
+        analyses = await db.execute(delete(MovementAnalysis).where(MovementAnalysis.period_start < cutoff))
         sessions = await db.execute(
             delete(MovementSession).where(
                 MovementSession.started_at < cutoff,
@@ -30,7 +30,7 @@ async def purge_expired_movement_data() -> dict[str, int]:
     )
     analysis_result = await es.delete_by_query(
         index=settings.elasticsearch_analyses_index,
-        query={"range": {"created_at": {"lt": cutoff.isoformat()}}},
+        query={"range": {"period_start": {"lt": cutoff.isoformat()}}},
         conflicts="proceed",
         refresh=True,
     )
