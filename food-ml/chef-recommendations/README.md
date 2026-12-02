@@ -48,7 +48,7 @@ Configure `DATABASE_URL` and `ADMIN_API_KEY` in `.env`. Use a PostgreSQL role wi
 
 ## Local product ranking
 
-The local use case combines log-scaled observed purchase/order units, speciality-token overlap, and current stock. It excludes the requesting chef's own products. This is a deterministic ranking heuristic, not a trained sales forecast, probability, or chef-performance score. No customer personal data is used.
+The local use case combines sparse TF-IDF content similarity over product name/type/chef speciality, log-scaled observed purchase/order units, and current stock. It excludes the requesting chef's own products. This is a deterministic ranking heuristic, not a trained sales forecast, probability, or chef-performance score. No customer personal data is used.
 
 The catalogue is cached briefly to avoid repeated full SQL scans. Refresh it after catalogue changes. Order quantities exclude cancelled orders.
 
