@@ -1,6 +1,7 @@
 import hmac
 from datetime import datetime, timezone
 from functools import lru_cache
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
@@ -20,7 +21,7 @@ router = APIRouter()
 
 @lru_cache(maxsize=4)
 def _load_foodcom_model(artifact_path: str, modified_ns: int) -> FoodComRecipeModel:
-    return FoodComRecipeModel.load(__import__("pathlib").Path(artifact_path))
+    return FoodComRecipeModel.load(Path(artifact_path))
 
 
 def require_admin(x_admin_api_key: str | None = Header(default=None)) -> None:
