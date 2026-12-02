@@ -83,8 +83,8 @@
               <polyline [attr.points]="routeSvgPoints()" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
               <polyline [attr.points]="routeSvgPoints()" fill="none" stroke="url(#route-line)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#route-glow)"/>
               @if (routeSvgPoints()) {
-                <circle [attr.cx]="routeSvgPoints().split(' ')[0].split(',')[0]" [attr.cy]="routeSvgPoints().split(' ')[0].split(',')[1]" r="8" fill="#40ad87" stroke="#fff" stroke-width="4"/>
-                <circle [attr.cx]="routeSvgPoints().split(' ').at(-1)?.split(',')[0]" [attr.cy]="routeSvgPoints().split(' ').at(-1)?.split(',')[1]" r="8" fill="#557ed0" stroke="#fff" stroke-width="4"/>
+                <circle [attr.cx]="routeStartPoint().split(',')[0]" [attr.cy]="routeStartPoint().split(',')[1]" r="8" fill="#40ad87" stroke="#fff" stroke-width="4"/>
+                <circle [attr.cx]="routeEndPoint().split(',')[0]" [attr.cy]="routeEndPoint().split(',')[1]" r="8" fill="#557ed0" stroke="#fff" stroke-width="4"/>
               }
             </svg>
             <div class="map-legend"><span><i class="start-dot"></i> START</span><span><i class="end-dot"></i> LAST GPS POINT</span></div>
@@ -100,8 +100,8 @@
       <article class="panel performance-panel">
         <div class="panel-heading"><div><span class="eyebrow">TRIP PERFORMANCE</span><h2>Movement breakdown</h2></div><span class="soft-tag">Recorded data</span></div>
         <div class="performance-stats">
-          <div><b>{{ currentMetrics()?.path_distance_km ?? 0 | number:'1.2-2' }} <small>km</small></b><span>PATH DISTANCE</span></div>
-          <div><b>{{ currentMetrics()?.route_efficiency_pct ?? 0 | number:'1.0-1' }}<small>%</small></b><span>STRAIGHT-LINE RATIO</span></div>
+          <div><b>{{ (currentMetrics()?.path_distance_km ?? 0) | number:'1.2-2' }} <small>km</small></b><span>PATH DISTANCE</span></div>
+          <div><b>{{ (currentMetrics()?.route_efficiency_pct ?? 0) | number:'1.0-1' }}<small>%</small></b><span>STRAIGHT-LINE RATIO</span></div>
           <div><b>{{ currentMetrics()?.stop_count ?? overview()?.total_stops ?? 0 }}</b><span>STATIONARY PERIODS</span></div>
           <div><b>{{ formatMinutes(currentMetrics()?.idle_duration_minutes ?? overview()?.total_idle_minutes ?? 0) }}</b><span>LOW-MOVEMENT TIME</span></div>
         </div>
