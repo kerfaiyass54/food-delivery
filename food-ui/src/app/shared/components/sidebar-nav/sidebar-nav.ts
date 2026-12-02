@@ -32,6 +32,8 @@ export class SidebarNavComponent {
       inventory: 'boxes',
       orders: 'receipt-cutoff',
       account: 'person-badge',
+      calendar: 'calendar-event',
+      ticket: 'ticket-perforated',
     };
     return icons[icon] ?? 'circle';
   }
