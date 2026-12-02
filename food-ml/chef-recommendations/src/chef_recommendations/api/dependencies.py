@@ -2,6 +2,7 @@ from functools import lru_cache
 
 from chef_recommendations.application.catalogue_cache import CatalogueCache
 from chef_recommendations.application.recommend_products import RecommendProducts
+from chef_recommendations.infrastructure.ml.product_model import ProductContentModel
 from chef_recommendations.infrastructure.postgres.repository import PostgresCatalogueRepository
 
 
@@ -18,3 +19,8 @@ def get_catalogue_cache() -> CatalogueCache:
 @lru_cache
 def get_product_recommender() -> RecommendProducts:
     return RecommendProducts()
+
+
+@lru_cache
+def get_product_content_model() -> ProductContentModel:
+    return ProductContentModel()
