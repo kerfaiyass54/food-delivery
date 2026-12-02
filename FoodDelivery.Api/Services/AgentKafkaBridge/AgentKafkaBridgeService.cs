@@ -2,6 +2,7 @@ using System.Text.Json;
 using Confluent.Kafka;
 using FoodDelivery.Api.Services.AgentKafkaBridge.Contracts;
 using FoodDelivery.Api.Services.AgentKafkaBridge.Kafka;
+using FoodDelivery.Api.Security;
 
 namespace FoodDelivery.Api.Services.AgentKafkaBridge;
 
