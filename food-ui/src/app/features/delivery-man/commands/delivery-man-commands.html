@@ -34,9 +34,22 @@
           <article class="delivery-command-card" [style.--card-index]="index">
             <div class="command-card-head"><span class="command-number">DELIVERY #{{ item.delivery.id }}</span><span [class]="'delivery-status ' + statusClass(item.delivery.status)"><i></i>{{ item.delivery.status }}</span></div>
             <div class="command-order"><span><i class="bi bi-receipt"></i> COMMAND #{{ item.order.id }}</span><strong>{{ item.order.totalPrice | number: '1.2-2' }}</strong></div>
+            <div class="delivery-fee-row"><span><i class="bi bi-cash-coin"></i> YOUR DELIVERY PRICE</span><strong>{{ item.delivery.price === null ? 'Not quoted' : (item.delivery.price | number: '1.2-2') }}</strong></div>
             <div class="command-details"><div><small>CLIENT REF.</small><b>#{{ item.order.clientId }}</b></div><div><small>CHEF REF.</small><b>#{{ item.order.chefId }}</b></div><div><small>REQUESTED TIME</small><b>{{ item.order.time.slice(0, 5) }}</b></div></div>
             <div class="command-products">@for (product of item.order.products; track product.productId) { <span>{{ product.quantity }} × {{ product.productName }}</span> }</div>
             <footer><span><i class="bi bi-calendar3"></i> {{ item.delivery.date | date: 'MMM d · h:mm a' }}</span><span><i class="bi bi-clock"></i> {{ item.order.status }}</span></footer>
+            @if (item.delivery.status.toLowerCase() === 'pending') {
+              <div class="delivery-price-editor">
+                <label for="delivery-price-{{ item.delivery.id }}">Set delivery price</label>
+                <div><input id="delivery-price-{{ item.delivery.id }}" type="number" min="0.01" step="0.01" [ngModel]="priceDraft(item)" (ngModelChange)="setPriceDraft(item.delivery.id, $event)" [name]="'delivery-price-' + item.delivery.id" /><button type="button" [disabled]="pricingId() === item.delivery.id || priceDraft(item) <= 0" (click)="savePrice(item)"><i class="bi bi-check2"></i>{{ pricingId() === item.delivery.id ? 'Saving…' : 'Save price' }}</button></div>
+                <small>Set or update your fee before closing this delivery.</small>
+              </div>
+              <div class="delivery-actions">
+                <button type="button" class="complete-delivery" [disabled]="updatingId() === item.delivery.id" (click)="updateStatus(item, 'Done')"><i class="bi bi-check2-circle"></i>{{ updatingId() === item.delivery.id ? 'Saving…' : 'Complete delivery' }}</button>
+                <button type="button" class="issue-delivery" [disabled]="updatingId() === item.delivery.id" (click)="updateStatus(item, 'Broken')"><i class="bi bi-exclamation-triangle"></i>Report issue</button>
+                <button type="button" class="cancel-delivery" [disabled]="updatingId() === item.delivery.id" (click)="updateStatus(item, 'Cancelled')"><i class="bi bi-x-circle"></i></button>
+              </div>
+            }
           </article>
         }
       </div>
