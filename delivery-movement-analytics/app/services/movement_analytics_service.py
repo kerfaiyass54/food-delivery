@@ -1,6 +1,8 @@
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
+from pyproj import Geod
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -58,7 +60,12 @@ class MovementAnalyticsService:
             speed_weighted += metrics["average_speed_kmh"] * metrics["active_duration_minutes"]
             total_stops += metrics["stop_count"]
             if latest_route is None and route:
-                latest_route = {"session_id": str(movement.id), "delivery_id": movement.delivery_id, "geojson": route, "metrics": metrics}
+                latest_route = {
+                    "session_id": str(movement.id),
+                    "delivery_id": movement.delivery_id,
+                    "geojson": route,
+                    "metrics": metrics,
+                }
             session_cards.append({
                 "id": str(movement.id),
                 "delivery_id": movement.delivery_id,
@@ -100,9 +107,7 @@ class MovementAnalyticsService:
             "latest_route": latest_route,
         }
 
-    async def analyse(
-        self, db: AsyncSession, delivery_man_id: int, days: int = 30
-    ) -> dict:
+    async def analyse(self, db: AsyncSession, delivery_man_id: int, days: int = 30) -> dict:
         if not await self.commands.delivery_man_exists(db, delivery_man_id):
             raise ValueError("Deliveryman profile was not found.")
         period_end = datetime.now(timezone.utc)
@@ -116,38 +121,84 @@ class MovementAnalyticsService:
             )
             .order_by(MovementPoint.captured_at.asc())
         )
-        records = result.scalars().all()
-        points = [{
-            "captured_at": item.captured_at,
-            "latitude": item.latitude,
-            "longitude": item.longitude,
-            "accuracy_m": item.accuracy_m,
-            "speed_mps": item.speed_mps,
-        } for item in records]
-        if len(points) < 2:
-            raise ValueError("There is not enough GPS history in this period yet. Record at least two location points.")
-
-        metrics, route = calculate_route(points)
-        segments = []
-        from pyproj import Geod
-        geod = Geod(ellps="WGS84")
-        for previous, current in zip(points, points[1:]):
-            _, _, distance = geod.inv(previous["longitude"], previous["latitude"], current["longitude"], current["latitude"])
-            elapsed = max(0.0, (current["captured_at"] - previous["captured_at"]).total_seconds())
-            segments.append({
-                "captured_at": current["captured_at"].isoformat(),
-                "distance_m": float(distance),
-                "duration_seconds": elapsed,
-                "speed_kmh": float(distance) / elapsed * 3.6 if elapsed else 0.0,
+        grouped: dict[UUID, list[dict]] = defaultdict(list)
+        for item in result.scalars().all():
+            grouped[item.session_id].append({
+                "captured_at": item.captured_at,
+                "latitude": item.latitude,
+                "longitude": item.longitude,
+                "accuracy_m": item.accuracy_m,
+                "speed_mps": item.speed_mps,
             })
-        anomalies, insights = analyse_patterns(points, segments, metrics)
+        if not grouped:
+            raise ValueError("There is no GPS history in this period yet. Record a delivery journey first.")
+
+        geod = Geod(ellps="WGS84")
+        aggregate_distance = aggregate_straight = active_minutes = idle_minutes = speed_weighted = 0.0
+        max_speed = 0.0
+        total_stops = total_points = 0
+        anomalies: list[dict] = []
+        insights: list[dict] = []
+        latest_route = None
+        latest_timestamp: datetime | None = None
+
+        for session_id, points in grouped.items():
+            points.sort(key=lambda point: point["captured_at"])
+            if len(points) < 2:
+                continue
+            metrics, route = calculate_route(points)
+            aggregate_distance += metrics["path_distance_km"]
+            aggregate_straight += metrics["straight_distance_km"]
+            active_minutes += metrics["active_duration_minutes"]
+            idle_minutes += metrics["idle_duration_minutes"]
+            speed_weighted += metrics["average_speed_kmh"] * metrics["active_duration_minutes"]
+            max_speed = max(max_speed, metrics["max_speed_kmh"])
+            total_stops += metrics["stop_count"]
+            total_points += metrics["point_count"]
+
+            segments = []
+            for previous, current in zip(points, points[1:]):
+                _, _, distance = geod.inv(
+                    previous["longitude"], previous["latitude"],
+                    current["longitude"], current["latitude"],
+                )
+                elapsed = max(0.0, (current["captured_at"] - previous["captured_at"]).total_seconds())
+                segments.append({
+                    "captured_at": current["captured_at"].isoformat(),
+                    "distance_m": float(distance),
+                    "duration_seconds": elapsed,
+                    "speed_kmh": float(distance) / elapsed * 3.6 if elapsed else 0.0,
+                })
+            session_anomalies, session_insights = analyse_patterns(points, segments, metrics)
+            anomalies.extend({**item, "session_id": str(session_id)} for item in session_anomalies)
+            insights.extend(session_insights)
+            if latest_timestamp is None or points[-1]["captured_at"] > latest_timestamp:
+                latest_timestamp = points[-1]["captured_at"]
+                latest_route = route
+
+        if total_points < 2:
+            raise ValueError("At least two valid GPS points are needed for analysis.")
+
+        aggregate_metrics = {
+            "session_count": len(grouped),
+            "point_count": total_points,
+            "path_distance_km": round(aggregate_distance, 3),
+            "straight_distance_km": round(aggregate_straight, 3),
+            "average_speed_kmh": round(speed_weighted / active_minutes, 2) if active_minutes else 0.0,
+            "max_speed_kmh": round(max_speed, 2),
+            "active_duration_minutes": round(active_minutes, 2),
+            "idle_duration_minutes": round(idle_minutes, 2),
+            "stop_count": total_stops,
+            "route_efficiency_pct": round(min(100.0, aggregate_straight / aggregate_distance * 100.0), 2)
+                if aggregate_distance else 0.0,
+        }
         analysis = MovementAnalysis(
             delivery_man_id=delivery_man_id,
             period_start=period_start,
             period_end=period_end,
-            metrics=metrics,
+            metrics=aggregate_metrics,
             anomalies=anomalies,
-            route=route,
+            route=latest_route,
             insights=insights,
         )
         db.add(analysis)
@@ -163,8 +214,8 @@ class MovementAnalyticsService:
                     "created_at": analysis.created_at.isoformat(),
                     "period_start": period_start.isoformat(),
                     "period_end": period_end.isoformat(),
-                    "route": route,
-                    "metrics": metrics,
+                    "route": latest_route,
+                    "metrics": aggregate_metrics,
                     "anomalies": anomalies,
                     "insights": insights,
                 },
@@ -179,10 +230,10 @@ class MovementAnalyticsService:
             "created_at": analysis.created_at.isoformat(),
             "period_start": period_start.isoformat(),
             "period_end": period_end.isoformat(),
-            "metrics": metrics,
+            "metrics": aggregate_metrics,
             "anomalies": anomalies,
             "insights": insights,
-            "route": route,
+            "route": latest_route,
         }
 
     async def get_session_route(self, db: AsyncSession, delivery_man_id: int, session_id: UUID) -> dict:
