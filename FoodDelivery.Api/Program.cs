@@ -47,6 +47,9 @@ builder.Services.AddScoped<IClientService, ClientService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IPurchaseService, PurchaseService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IOwnerOrderService, OwnerOrderService>();
+builder.Services.AddScoped<IDeliveryManSearchService, DeliveryManSearchService>();
+builder.Services.AddScoped<IOwnerDeliveryService, OwnerDeliveryService>();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
