@@ -11,8 +11,7 @@ public sealed class OwnerOrderService : IOwnerOrderService
  {
   if(!await _db.Restaurants.AnyAsync(r=>r.OwnerId==ownerId,ct)) return ServiceResult<IReadOnlyList<OwnerOrderDto>>.Missing();
   var q=_db.Orders.AsNoTracking().Where(o=>_db.Restaurants.Any(r=>r.OwnerId==ownerId && r.Chefs.Any(c=>c.Id==o.ChefId)))
-   .Include(o=>o.Client).Include(o=>o.Chef).Include(o=>o.Products).ThenInclude(p=>p.Product)
-   .Include(o=>o.Delivery).ThenInclude(d=>d!.DeliveryMan).AsQueryable();
+   .Include(o=>o.Client).Include(o=>o.Chef).Include(o=>o.Products).ThenInclude(p=>p.Product).AsQueryable();
   if(!string.IsNullOrWhiteSpace(status)){if(!Enum.TryParse<OrderStatus>(status,true,out var parsed))return ServiceResult<IReadOnlyList<OwnerOrderDto>>.Invalid("Unknown order status.");q=q.Where(o=>o.Status==parsed);}
   var rows=await q.OrderByDescending(o=>o.Date).Take(200).ToListAsync(ct);
   return ServiceResult<IReadOnlyList<OwnerOrderDto>>.Success(rows.Select(OwnerOrderDto.From).ToArray());
