@@ -27,15 +27,14 @@ def health() -> dict:
     return {"status": "ok"}
 
 
-@router.post("/api/v1/model/retrain", dependencies=[Depends(require_admin)])
-def retrain_local_model() -> dict:
+@router.post("/api/v1/catalogue/refresh", dependencies=[Depends(require_admin)])
+def refresh_catalogue() -> dict:
     cache = get_catalogue_cache()
     candidates = cache.list_candidates(force_refresh=True)
     return {
-        "trained": True,
+        "refreshed": True,
         "catalogue_products": len(candidates),
-        "message": "Local ranking uses current purchase/order evidence at request time.",
-        "trained_at": datetime.now(timezone.utc),
+        "refreshed_at": datetime.now(timezone.utc),
     }
 
 
