@@ -1,5 +1,4 @@
 from datetime import date, time
-from decimal import Decimal
 from typing import Any
 
 import psycopg
@@ -41,18 +40,10 @@ WHERE p."Stock" > 0 AND p."Price" IS NOT NULL AND p."Price" > 0
 ORDER BY r."Id", p."Id"
 """
 
-CLIENT_BUDGET_SQL = 'SELECT "Budget" FROM "Clients" WHERE "Id" = %s'
-
 
 def load_menu() -> list[dict[str, Any]]:
     with psycopg.connect(get_settings().database_url, row_factory=dict_row, connect_timeout=5) as conn:
         return list(conn.execute(MENU_SQL).fetchall())
-
-
-def load_client_budget(client_id: int) -> Decimal | None:
-    with psycopg.connect(get_settings().database_url, row_factory=dict_row, connect_timeout=5) as conn:
-        row = conn.execute(CLIENT_BUDGET_SQL, (client_id,)).fetchone()
-        return row["Budget"] if row else None
 
 
 def is_restaurant_open(item: dict[str, Any], target_date: date, requested_time: time | None) -> bool:
