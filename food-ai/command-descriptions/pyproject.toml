@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "food-command-descriptions"
-version = "1.0.0"
+version = "2.0.0"
 description = "Client command description service"
 requires-python = ">=3.11"
 dependencies = [
