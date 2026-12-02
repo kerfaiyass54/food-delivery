@@ -6,6 +6,7 @@ export interface OrderDto {
   chefId: number;
   date: string;
   time: string;
+  totalPrice: number;
   status: string;
   products: OrderLineDto[];
 }
