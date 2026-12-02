@@ -14,7 +14,7 @@
  @else {<div class="orders">@for(order of orders();track order.id){<article class="order">
   <div class="top"><div><b>ORDER #{{order.id}}</b><small>{{order.date|date:'MMM d, y · HH:mm'}}</small></div><span class="pill">{{order.status}}</span></div>
   <div class="body"><div class="customer"><i>{{order.clientName.slice(0,1).toUpperCase()}}</i><div><b>{{order.clientName}}</b><small>Prepared by {{order.chefName}}</small></div></div>
-   <div class="items"><b>{{order.products.length}} items</b><small>{{order.products.map(p=>p.quantity+' × '+p.productName).join(' · ')}}</small></div>
+   <div class="items"><b>{{order.products.length}} items</b><small>{{productSummary(order)}}</small></div>
    <div class="total"><small>ORDER TOTAL</small><b>{{order.totalPrice|number:'1.2-2'}} €</b></div>
    <div class="action">@if(order.delivery){<b class="assigned">✓ {{order.delivery.deliveryManName}}</b><small>Delivery {{order.delivery.status}}</small>}@else if(order.status.toLowerCase()!=='cancelled'){<button class="assign" (click)="openAssignment(order)">Assign delivery →</button>}@else{<small>Not deliverable</small>}</div>
   </div>
