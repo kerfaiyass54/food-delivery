@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace FoodDelivery.Api.Controllers;
 
 [ApiController]
-[Authorize(Policy = "OwnerOnly")]
+[Authorize]
 [Route("api/restaurants")]
 public sealed class RestaurantsController : ControllerBase
 {
@@ -42,6 +42,7 @@ public sealed class RestaurantsController : ControllerBase
             await _restaurantService.GetByIdAsync(id, cancellationToken), _logger);
     }
 
+    [Authorize(Policy = "OwnerOnly")]
     [HttpPut("{id:int}/capacity")]
     [ProducesResponseType(typeof(RestaurantDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -54,6 +55,7 @@ public sealed class RestaurantsController : ControllerBase
             await _restaurantService.UpdateCapacityAsync(id, request.Capacity, cancellationToken), _logger);
     }
 
+    [Authorize(Policy = "OwnerOnly")]
     [HttpPut("{id:int}/days")]
     [ProducesResponseType(typeof(RestaurantDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -66,6 +68,7 @@ public sealed class RestaurantsController : ControllerBase
             id, request.OperatingDayIds, request.OffDayIds, cancellationToken), _logger);
     }
 
+    [Authorize(Policy = "OwnerOnly")]
     [HttpPut("{id:int}/opening-hours")]
     [ProducesResponseType(typeof(RestaurantDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
