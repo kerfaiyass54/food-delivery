@@ -1,4 +1,4 @@
-from datetime import date, time
+from datetime import date, time, timedelta
 from typing import Any
 
 import psycopg
@@ -22,13 +22,13 @@ SELECT p."Id" AS product_id,
        r."TimeOpen" AS time_open,
        r."TimeClose" AS time_close,
        COALESCE((
-           SELECT array_agg(d."Name")
+           SELECT array_agg(d."Name"::text)
            FROM "RestaurantOperatingDays" rod
            JOIN "Days" d ON d."Id" = rod."DayId"
            WHERE rod."RestaurantId" = r."Id"
        ), ARRAY[]::text[]) AS operating_days,
        COALESCE((
-           SELECT array_agg(d."Name")
+           SELECT array_agg(d."Name"::text)
            FROM "RestaurantOffDays" rd
            JOIN "Days" d ON d."Id" = rd."DayId"
            WHERE rd."RestaurantId" = r."Id"
@@ -42,26 +42,41 @@ ORDER BY r."Id", p."Id"
 
 
 def load_menu() -> list[dict[str, Any]]:
-    with psycopg.connect(get_settings().database_url, row_factory=dict_row, connect_timeout=5) as conn:
+    with psycopg.connect(
+        get_settings().database_url,
+        row_factory=dict_row,
+        connect_timeout=5,
+    ) as conn:
         return list(conn.execute(MENU_SQL).fetchall())
 
 
-def is_restaurant_open(item: dict[str, Any], target_date: date, requested_time: time | None) -> bool:
-    if int(item["restaurant_status"]) != 2:
+def is_restaurant_open(
+    item: dict[str, Any],
+    target_date: date,
+    requested_time: time | None,
+) -> bool:
+    if item.get("restaurant_status") is None or int(item["restaurant_status"]) != 2:
         return False
-    weekday = target_date.strftime("%A")
-    operating_days = item["operating_days"] or []
-    off_days = item["off_days"] or []
+
+    opens = item.get("time_open")
+    closes = item.get("time_close")
+    schedule_date = target_date
+    if requested_time is not None and opens is not None and closes is not None:
+        # For an overnight opening window, the after-midnight portion belongs
+        # to the weekday on which the restaurant opened.
+        if opens > closes and requested_time <= closes:
+            schedule_date = target_date - timedelta(days=1)
+
+    weekday = schedule_date.strftime("%A")
+    operating_days = item.get("operating_days") or []
+    off_days = item.get("off_days") or []
     if weekday not in operating_days or weekday in off_days:
         return False
+
     if requested_time is not None:
-        opens = item["time_open"]
-        closes = item["time_close"]
         if opens is None or closes is None:
             return False
         if opens <= closes:
-            if not opens <= requested_time <= closes:
-                return False
-        elif not (requested_time >= opens or requested_time <= closes):
-            return False
+            return opens <= requested_time <= closes
+        return requested_time >= opens or requested_time <= closes
     return True
