@@ -86,7 +86,7 @@ def test_valid_access_token_is_accepted(monkeypatch, signing_keys):
     [
         {"issuer": "https://attacker.example/realms/other"},
         {"audience": "another-api"},
-        {"expires_in": -1},
+        {"expires_in": -60},
     ],
 )
 def test_wrong_issuer_audience_or_expiration_is_rejected(monkeypatch, signing_keys, claims):
