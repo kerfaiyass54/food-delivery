@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import analytics, health, tracking
+from app.core.security import KeycloakAuthMiddleware
 from app.core.config import settings
 from app.core.database import engine
 from app.core.elasticsearch import close_elasticsearch, connect_elasticsearch
@@ -30,6 +31,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
+app.add_middleware(KeycloakAuthMiddleware)
 app.include_router(health.router, prefix=settings.api_prefix)
 app.include_router(tracking.router, prefix=settings.api_prefix)
 app.include_router(analytics.router, prefix=settings.api_prefix)
