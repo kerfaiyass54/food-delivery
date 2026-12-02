@@ -2,7 +2,8 @@ import hmac
 from datetime import datetime, timezone
 from functools import lru_cache
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from food_intelligence.security import require_role
 
 from food_intelligence.application.use_cases.query_analytics import QueryAnalytics
 from food_intelligence.application.use_cases.rebuild_index import RebuildProductIndex
@@ -53,7 +54,8 @@ def rebuild_index() -> dict:
 
 
 @router.get("/api/v1/analytics/overview")
-def overview() -> dict:
+def overview(request: Request) -> dict:
+    require_role(request, "admin", "owner")
     try:
         return _query_use_case().overview()
     except RuntimeError as exc:
@@ -61,12 +63,14 @@ def overview() -> dict:
 
 
 @router.get("/api/v1/analytics/top-products")
-def top_products(limit: int = Query(default=10, ge=1, le=100)) -> dict:
+def top_products(request: Request, limit: int = Query(default=10, ge=1, le=100)) -> dict:
+    require_role(request, "admin", "owner")
     return {"items": _query_use_case().top_products(limit)}
 
 
 @router.get("/api/v1/analytics/by-type")
-def analytics_by_type() -> dict:
+def analytics_by_type(request: Request) -> dict:
+    require_role(request, "admin", "owner")
     return {"items": _query_use_case().by_type()}
 
 
@@ -74,5 +78,7 @@ def analytics_by_type() -> dict:
 def search_products(
     q: str = Query(min_length=1, max_length=120),
     limit: int = Query(default=20, ge=1, le=100),
+    request: Request = None,
 ) -> dict:
+    require_role(request, "admin", "owner")
     return {"items": _query_use_case().search(q, limit)}
