@@ -15,6 +15,7 @@ export class OwnerShellComponent {
   readonly navigation = [
     { label: 'Restaurant', icon: 'shop', route: '/owner/restaurant' },
     { label: 'Chefs', icon: 'users', route: '/owner/chefs' },
+    { label: 'Events', icon: 'calendar', route: '/owner/events' },
     { label: 'Candidatures', icon: 'receipt', route: '/owner/candidatures' },
     { label: 'Meal recommendation', icon: 'chart', route: '/owner/meal-recommendation' },
     { label: 'Command descriptions', icon: 'menu', route: '/owner/command-descriptions' },

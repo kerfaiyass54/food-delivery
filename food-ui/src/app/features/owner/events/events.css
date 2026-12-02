@@ -1,0 +1,1 @@
+.event-page{max-width:1480px}.event-card__cover{background:linear-gradient(125deg,#eaf1ff,#fff 68%,#fff0f2)}.event-card__body{min-height:220px;display:flex;flex-direction:column}.event-card__body>div:last-child{margin-top:auto!important}.event-stat__value{font-size:clamp(18px,2vw,25px)}@media(max-width:640px){.event-stat__value{font-size:22px}}

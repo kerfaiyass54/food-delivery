@@ -1,0 +1,170 @@
+/* Shared event-management design system.
+   Keep all event feature pages on the existing Food UI palette and typography. */
+:root {
+  --event-brand: var(--blue, #1455d9);
+  --event-brand-dark: var(--blue-dark, #0d2f73);
+  --event-brand-soft: var(--blue-soft, #eaf1ff);
+  --event-danger: var(--red, #dc3d4b);
+  --event-danger-soft: var(--red-soft, #fff0f2);
+  --event-ink: var(--ink, #10254a);
+  --event-muted: var(--muted, #70809d);
+  --event-surface: #fff;
+  --event-canvas: #f6f8fc;
+  --event-border: #e2e9f4;
+  --event-radius-sm: 10px;
+  --event-radius-md: 16px;
+  --event-radius-lg: 22px;
+  --event-shadow: 0 12px 32px rgb(16 37 74 / 7%);
+  --event-transition: 180ms ease;
+}
+.event-page {
+  width: min(100%, 1480px);
+  min-height: 100%;
+  margin-inline: auto;
+  padding: clamp(22px, 3.2vw, 42px) clamp(18px, 4vw, 56px) 48px;
+  color: var(--event-ink);
+  background: transparent;
+  animation: event-page-enter 360ms ease both;
+}
+.event-page *, .event-dialog * { box-sizing: border-box; }
+.event-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #64799e;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.event-eyebrow::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--event-danger);
+  box-shadow: 0 0 0 4px var(--event-danger-soft);
+  content: "";
+}
+.event-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 10px 0 26px;
+}
+.event-heading h1 {
+  margin: 0;
+  color: var(--event-ink);
+  font-size: clamp(30px, 4vw, 46px);
+  font-weight: 800;
+  letter-spacing: -.055em;
+  line-height: 1.08;
+}
+.event-heading p {
+  max-width: 620px;
+  margin: 9px 0 0;
+  color: var(--event-muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.event-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.event-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--event-brand);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--event-transition), box-shadow var(--event-transition), background var(--event-transition);
+}
+.event-button:hover { transform: translateY(-2px); background: #0d43b2; box-shadow: 0 8px 18px rgb(20 85 217 / 20%); color: #fff; }
+.event-button:focus-visible, .event-icon-button:focus-visible, .event-page input:focus-visible, .event-page select:focus-visible, .event-page textarea:focus-visible {
+  outline: 3px solid rgb(20 85 217 / 24%); outline-offset: 2px;
+}
+.event-button--secondary { border-color: var(--event-border); background: #fff; color: #496184; }
+.event-button--secondary:hover { border-color: #c9d8f2; background: var(--event-brand-soft); color: var(--event-brand); box-shadow: none; }
+.event-button--danger { background: var(--event-danger); }
+.event-button--danger:hover { background: #bd2f3d; }
+.event-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+.event-stat, .event-panel, .event-card {
+  border: 1px solid var(--event-border);
+  border-radius: var(--event-radius-md);
+  background: var(--event-surface);
+  box-shadow: 0 8px 24px rgb(16 37 74 / 4%);
+}
+.event-stat { display: flex; min-height: 112px; align-items: center; gap: 14px; padding: 18px; }
+.event-stat__icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 13px; background: var(--event-brand-soft); color: var(--event-brand); font-size: 18px; }
+.event-stat__value { display: block; color: var(--event-ink); font-size: 25px; font-weight: 800; letter-spacing: -.04em; line-height: 1.1; }
+.event-stat__label { display: block; margin-top: 6px; color: var(--event-muted); font-size: 10px; font-weight: 700; }
+.event-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
+.event-search { position: relative; min-width: min(100%, 260px); flex: 1 1 300px; }
+.event-search input, .event-filter, .event-form-control {
+  width: 100%; min-height: 42px; padding: 0 13px; border: 1px solid var(--event-border);
+  border-radius: 11px; background: #fff; color: var(--event-ink); font: inherit; font-size: 12px;
+  transition: border-color var(--event-transition), box-shadow var(--event-transition);
+}
+.event-search input:focus, .event-filter:focus, .event-form-control:focus { border-color: #9eb9ed; box-shadow: 0 0 0 3px var(--event-brand-soft); outline: 0; }
+.event-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.event-card { overflow: hidden; transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease; }
+.event-card:hover { transform: translateY(-4px); border-color: #cbd9f1; box-shadow: var(--event-shadow); }
+.event-card__cover { position: relative; display: flex; min-height: 116px; align-items: flex-end; padding: 16px; background: linear-gradient(125deg, #eaf1ff, #fff 65%, #fff0f2); }
+.event-card__body { padding: 17px; }
+.event-card__title { margin: 0; color: var(--event-ink); font-size: 16px; font-weight: 800; letter-spacing: -.025em; }
+.event-card__meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 11px; color: var(--event-muted); font-size: 11px; }
+.event-card__description { margin: 12px 0 0; color: #687b99; font-size: 12px; line-height: 1.65; }
+.event-badge { display: inline-flex; min-height: 25px; align-items: center; padding: 0 9px; border-radius: 99px; background: var(--event-brand-soft); color: var(--event-brand); font-size: 9px; font-weight: 800; letter-spacing: .035em; }
+.event-badge--success { background: #eaf5ee; color: #317b55; }
+.event-badge--warning { background: #fff5df; color: #946515; }
+.event-badge--danger { background: var(--event-danger-soft); color: var(--event-danger); }
+.event-panel { overflow: hidden; }
+.event-panel__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 19px 21px; border-bottom: 1px solid #edf1f7; }
+.event-panel__header h2 { margin: 0; color: var(--event-ink); font-size: 15px; font-weight: 800; }
+.event-table-wrap { overflow-x: auto; }
+.event-table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+.event-table th { padding: 12px 16px; background: #f8faff; color: #7a8aa5; font-size: 9px; font-weight: 800; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+.event-table td { padding: 15px 16px; border-top: 1px solid #edf1f7; color: #536783; font-size: 11px; }
+.event-table tbody tr { transition: background var(--event-transition); }
+.event-table tbody tr:hover { background: #f8faff; }
+.event-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.event-form__field { display: grid; gap: 7px; }
+.event-form__field--full { grid-column: 1 / -1; }
+.event-form__field label { color: #526783; font-size: 11px; font-weight: 750; }
+.event-form-control { padding: 10px 12px; }
+textarea.event-form-control { min-height: 108px; resize: vertical; }
+.event-empty { display: grid; min-height: 220px; place-content: center; justify-items: center; padding: 25px; text-align: center; }
+.event-empty__icon { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 16px; background: var(--event-brand-soft); color: var(--event-brand); font-size: 20px; }
+.event-empty h3 { margin: 13px 0 5px; color: var(--event-ink); font-size: 14px; font-weight: 800; }
+.event-empty p { max-width: 360px; margin: 0; color: var(--event-muted); font-size: 11px; line-height: 1.6; }
+.event-dialog-backdrop { position: fixed; z-index: 1050; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(10 25 52 / 42%); backdrop-filter: blur(5px); animation: event-fade-in 160ms ease both; }
+.event-dialog { width: min(100%, 600px); max-height: min(88vh, 820px); overflow: auto; padding: 24px; border: 1px solid rgb(255 255 255 / 60%); border-radius: 22px; background: #fff; box-shadow: 0 24px 80px rgb(9 26 57 / 24%); animation: event-dialog-in 200ms ease both; }
+.event-dialog__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 20px; }
+.event-dialog__header h2 { margin: 4px 0 0; color: var(--event-ink); font-size: 21px; font-weight: 800; letter-spacing: -.04em; }
+.event-icon-button { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border: 1px solid var(--event-border); border-radius: 11px; background: #fff; color: #617493; cursor: pointer; transition: background var(--event-transition), color var(--event-transition); }
+.event-icon-button:hover { background: var(--event-brand-soft); color: var(--event-brand); }
+.event-skeleton { overflow: hidden; border-radius: 12px; background: linear-gradient(90deg, #eef2f8 25%, #f8faff 38%, #eef2f8 62%); background-size: 400% 100%; animation: event-shimmer 1.4s ease infinite; }
+@keyframes event-page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes event-dialog-in { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes event-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes event-shimmer { to { background-position: -120% 0; } }
+@media (max-width: 1000px) { .event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .event-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .event-page { padding: 20px 16px 32px; }
+  .event-heading { align-items: flex-start; flex-direction: column; }
+  .event-heading h1 { font-size: 34px; }
+  .event-grid, .event-stats, .event-form { grid-template-columns: 1fr; }
+  .event-form__field--full { grid-column: auto; }
+  .event-stat { min-height: 92px; }
+  .event-dialog { padding: 19px; border-radius: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .event-page *, .event-dialog *, .event-dialog-backdrop { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

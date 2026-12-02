@@ -6,6 +6,5 @@ export interface AppConfig {
   deliveryManId?: number;
   mealRecommendationServiceUrl?: string;
   commandDescriptionServiceUrl?: string;
-}
   analyticsBaseUrl?: string;
 }

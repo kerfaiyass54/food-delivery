@@ -9,6 +9,7 @@ export const OWNER_ROUTES: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'restaurant' },
       { path: 'restaurant', loadComponent: () => import('./restaurant-details/restaurant-details').then(module => module.RestaurantDetailsComponent) },
       { path: 'chefs', loadComponent: () => import('./chefs/chefs').then(module => module.ChefsComponent) },
+      { path: 'events', loadComponent: () => import('./events/events').then(module => module.OwnerEventsComponent) },
       { path: 'deliveries', loadComponent: () => import('./deliveries/owner-deliveries').then(module => module.OwnerDeliveriesComponent) },
       { path: 'candidatures', loadComponent: () => import('./candidatures/candidatures').then(module => module.CandidaturesComponent) },
       { path: 'meal-recommendation', loadComponent: () => import('./meal-recommendation/meal-recommendation').then(module => module.OwnerMealRecommendationComponent) },
