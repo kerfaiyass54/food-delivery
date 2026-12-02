@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using FoodDelivery.Api.Contracts.Restaurants;
 using FoodDelivery.Api.Services;
+using FoodDelivery.Api.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FoodDelivery.Api.Controllers;
@@ -25,6 +26,7 @@ public sealed class OwnersController : ControllerBase
     public async Task<ActionResult<RestaurantDetailsDto>> GetManagedRestaurant(int ownerId,
         CancellationToken cancellationToken)
     {
+        if (!User.CanAccessResource("owner_id", ownerId)) return Forbid();
         _logger.LogInformation("Received managed-restaurant lookup for owner {OwnerId}", ownerId);
         var result = await _ownerService.GetManagedRestaurantAsync(ownerId, cancellationToken);
 
