@@ -149,8 +149,9 @@ public sealed class FoodDeliveryDbContext : DbContext
         modelBuilder.Entity<Delivery>(entity =>
         {
             entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
-            entity.HasOne(x => x.Order).WithOne(x => x.Delivery).HasForeignKey<Delivery>(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(x => x.DeliveryMan).WithMany(x => x.Deliveries).HasForeignKey(x => x.DeliveryManId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.Owner).WithMany(x => x.Deliveries).HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(x => x.OwnerId);
             entity.HasIndex(x => x.Status);
         });
 
