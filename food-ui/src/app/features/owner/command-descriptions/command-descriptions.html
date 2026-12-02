@@ -1,0 +1,11 @@
+<main class="description-page">
+  <header><span>CLIENT REQUESTS</span><h1>Command descriptions</h1><p>Additional details shared by clients for their commands.</p></header>
+  @if (loading()) { <p class="state">Loading descriptions…</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }} <button type="button" (click)="load()">Retry</button></p> }
+  @if (!loading() && !error() && !items().length) { <p class="state">No command descriptions have been submitted yet.</p> }
+  <section class="description-list">
+    @for (item of items(); track item.id) {
+      <article><div class="meta"><b>Command #{{ item.command_id }}</b><span>Client #{{ item.client_id }}</span><time>{{ item.updated_at | date:'medium' }}</time></div><p>{{ item.description }}</p></article>
+    }
+  </section>
+</main>
