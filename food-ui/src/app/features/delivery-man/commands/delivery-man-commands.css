@@ -29,3 +29,16 @@
 .issue-delivery { background:#fff6e8; border-color:#f1e2c7!important; color:#ae7c3d; }
 .cancel-delivery { width:34px; padding:0!important; background:#fff1ef; border-color:#f2dedb!important; color:#bb6b60; }
 @media(prefers-reduced-motion:reduce) { .delivery-actions button { transition:none; } }
+
+.delivery-fee-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:-5px 0 14px; padding:9px 10px; border:1px solid #e3eee9; border-radius:9px; background:#f4faf7; }
+.delivery-fee-row span { display:flex; align-items:center; gap:6px; color:#7b9389; font-size:7px; font-weight:850; letter-spacing:.55px; }
+.delivery-fee-row span i { color:#3e9b79; font-size:12px; }
+.delivery-fee-row strong { color:#338465; font-size:11px; }
+.delivery-price-editor { display:grid; gap:6px; margin-top:14px; padding:11px; border:1px solid #e2eaf2; border-radius:11px; background:#f8fbfe; }
+.delivery-price-editor label { color:#71839a; font-size:8px; font-weight:800; }
+.delivery-price-editor > div { display:flex; gap:7px; }
+.delivery-price-editor input { width:125px; min-height:32px; padding:0 9px; border:1px solid #dfe7ef; border-radius:8px; background:white; color:#31445d; font-size:10px; outline:0; }
+.delivery-price-editor input:focus { border-color:#83a8ce; box-shadow:0 0 0 3px #5485bb18; }
+.delivery-price-editor button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:32px; padding:0 11px; border:0; border-radius:8px; background:#e9f5ef; color:#348568; font-size:8px; font-weight:800; cursor:pointer; }
+.delivery-price-editor button:disabled { opacity:.5; cursor:wait; }
+.delivery-price-editor small { color:#9aa7b6; font-size:7px; }
