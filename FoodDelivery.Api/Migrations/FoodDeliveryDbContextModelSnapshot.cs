@@ -221,9 +221,6 @@ namespace FoodDelivery.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("ChefId")
-                        .HasColumnType("integer");
-
                     b.Property<int>("ClientId")
                         .HasColumnType("integer");
 
@@ -239,10 +236,6 @@ namespace FoodDelivery.Api.Migrations
                         .HasColumnType("time without time zone");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("ChefId");
-
-                    b.HasIndex("ChefId", "Date");
 
                     b.HasIndex("ClientId");
 
@@ -498,19 +491,11 @@ namespace FoodDelivery.Api.Migrations
 
             modelBuilder.Entity("FoodDelivery.Api.Entities.FoodOrder", b =>
                 {
-                    b.HasOne("FoodDelivery.Api.Entities.Chef", "Chef")
-                        .WithMany("Orders")
-                        .HasForeignKey("ChefId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("FoodDelivery.Api.Entities.Client", "Client")
                         .WithMany("Orders")
                         .HasForeignKey("ClientId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Chef");
 
                     b.Navigation("Client");
                 });
@@ -618,8 +603,6 @@ namespace FoodDelivery.Api.Migrations
             modelBuilder.Entity("FoodDelivery.Api.Entities.Chef", b =>
                 {
                     b.Navigation("Candidatures");
-
-                    b.Navigation("Orders");
 
                     b.Navigation("Products");
                 });
