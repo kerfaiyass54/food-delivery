@@ -1,3 +1,4 @@
+import csv
 from decimal import Decimal
 from pathlib import Path
 
@@ -47,17 +48,29 @@ def test_product_use_case_validates_limit():
 
 
 def test_foodcom_loader_aggregates_ratings_without_exposing_user_ids(tmp_path: Path):
-    (tmp_path / "RAW_recipes.csv").write_text(
-        "id,name,description,ingredients,tags,minutes\n"
-        "1,Tomato pasta,Italian meal,"['tomato', 'pasta']","['italian']",20\n",
-        encoding="utf-8",
-    )
-    (tmp_path / "RAW_interactions.csv").write_text(
-        "user_id,recipe_id,date,rating,review\n"
-        "111,1,2018-01-01,5,great\n"
-        "222,1,2018-01-02,3,good\n",
-        encoding="utf-8",
-    )
+    with (tmp_path / "RAW_recipes.csv").open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(
+            stream,
+            fieldnames=["id", "name", "description", "ingredients", "tags", "minutes"],
+        )
+        writer.writeheader()
+        writer.writerow({
+            "id": 1,
+            "name": "Tomato pasta",
+            "description": "Italian meal",
+            "ingredients": "['tomato', 'pasta']",
+            "tags": "['italian']",
+            "minutes": 20,
+        })
+
+    with (tmp_path / "RAW_interactions.csv").open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(
+            stream,
+            fieldnames=["user_id", "recipe_id", "date", "rating", "review"],
+        )
+        writer.writeheader()
+        writer.writerow({"user_id": 111, "recipe_id": 1, "date": "2018-01-01", "rating": 5, "review": "great"})
+        writer.writerow({"user_id": 222, "recipe_id": 1, "date": "2018-01-02", "rating": 3, "review": "good"})
 
     recipes = load_foodcom_recipes(tmp_path)
 
