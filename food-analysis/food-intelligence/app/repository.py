@@ -1,7 +1,10 @@
 from datetime import datetime, timezone
 from typing import Any
 
-import psycopg\nfrom psycopg.rows import dict_row\n\nfrom app.config import get_settings
+import psycopg
+from psycopg.rows import dict_row
+
+from app.config import get_settings
 
 
 PRODUCT_ANALYTICS_SQL = """
@@ -52,7 +55,7 @@ ORDER BY pr."Id"
 
 def fetch_product_documents() -> list[dict[str, Any]]:
     now = datetime.now(timezone.utc)
-    with next(get_connection()) as connection:
+    with psycopg.connect(get_settings().database_url, row_factory=dict_row, connect_timeout=5) as connection:
         rows = connection.execute(PRODUCT_ANALYTICS_SQL).fetchall()
 
     documents: list[dict[str, Any]] = []
@@ -66,12 +69,13 @@ def fetch_product_documents() -> list[dict[str, Any]]:
         order_revenue = row["order_revenue"] or 0
         documents.append({
             **row,
+            "price": str(row["price"]) if row["price"] is not None else None,
             "purchase_units": purchase_units,
             "order_units": order_units,
             "total_units": purchase_units + order_units,
-            "purchase_revenue": str(purchase_revenue),
-            "order_revenue": str(order_revenue),
-            "total_revenue": str(purchase_revenue + order_revenue),
+            "purchase_revenue": float(purchase_revenue),
+            "order_revenue": float(order_revenue),
+            "total_revenue": float(purchase_revenue + order_revenue),
             "freshness_age_hours": max(0.0, (now - cooked_at).total_seconds() / 3600),
             "indexed_at": now.isoformat(),
             "cooked_at": cooked_at.isoformat(),
