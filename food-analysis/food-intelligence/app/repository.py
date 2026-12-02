@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Any
 
-from app.database import get_connection
+import psycopg\nfrom psycopg.rows import dict_row\n\nfrom app.config import get_settings
 
 
 PRODUCT_ANALYTICS_SQL = """
