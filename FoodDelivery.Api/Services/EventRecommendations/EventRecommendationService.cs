@@ -51,7 +51,7 @@ public sealed class EventRecommendationService : IEventRecommendationService
     {
         var baseUrl = _configuration["EventRecommendation:BaseUrl"] ?? "http://localhost:8022";
         var client = _httpClientFactory.CreateClient("EventRecommendation");
-        var bearer = _httpContextAccessor.HttpContext?.Request.Headers.Authorization.ToString();
+        var bearer = _httpContextAccessor.HttpContext?.Request.Headers["Authorization"].ToString();
         if (string.IsNullOrWhiteSpace(bearer))
             throw new UnauthorizedAccessException("A validated user access token is required for delegated recommendation access.");
         client.DefaultRequestHeaders.Authorization = AuthenticationHeaderValue.Parse(bearer);
