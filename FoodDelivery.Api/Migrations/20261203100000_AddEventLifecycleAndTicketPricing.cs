@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 #nullable disable
 namespace FoodDelivery.Api.Migrations;
 [DbContext(typeof(FoodDeliveryDbContext))]
-[Migration("20261203100000_AddEventLifecycleAndTicketPricing")]
+[Migration("20261202190000_AddEventLifecycleAndTicketPricing")]
 public partial class AddEventLifecycleAndTicketPricing : Migration
 {
  protected override void Up(MigrationBuilder migrationBuilder)
