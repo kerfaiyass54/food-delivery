@@ -59,3 +59,11 @@ The quantity/budget agent receives the selected `clientId`, requested portions, 
 - `GET /health`
 
 The API produces a recommendation proposal only. The owner must review it and use the existing order workflow separately.
+
+## Start the C# Kafka bridge
+
+The branch also adds `FoodDelivery.Api/Services/AgentKafkaBridgeService.cs`. The hosted service consumes both request topics, queries the existing PostgreSQL entities, and publishes replies with the original `requestId` and `correlationId`. It reads real restaurant opening hours and operating/off days for schedule validation, and reads `Client.Budget` plus available product stock/prices for the quantity plan. No entity, DTO, migration, or EF snapshot is changed.
+
+Configure the C# API with the values in `FoodDelivery.Api/.env.kafka.example` (ASP.NET Core environment-variable form uses double underscores), start Kafka, then start the C# API. Start this Python service after Kafka is reachable. The Python service uses the same topic names from `.env.example`.
+
+The menu reply's `data` contains `meals` and `restaurantSchedule`. The budget reply's `data` contains `budget`, `currency`, `quantityPlan`, `estimatedTotal`, and `remainingBudget`. The orchestrator uses the restaurant schedule from the menu reply and the client budget from the budget reply; the owner does not manually enter a budget.
