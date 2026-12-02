@@ -8,7 +8,7 @@ A standalone Python analytics service for deliveryman-owned GPS journeys, geospa
 - **PostgreSQL** stores tracking sessions, timestamped GPS points and analysis snapshots. The service reads assigned deliveries from the existing Food Delivery tables.
 - **Elasticsearch** stores searchable GPS events using `geo_point` and analysis documents with route geometry.
 - **PyProj / WGS84 Geod** calculates geodesic distance from recorded coordinates.
-- **scikit-learn Isolation Forest** highlights unusual route segments within each recorded journey. These are review signals, not proof of unsafe or incorrect behaviour.
+- **scikit-learn Isolation Forest** compares unusual route segments across the selected movement history without connecting separate journeys. These are review signals, not proof of unsafe or incorrect behaviour.
 - **Angular** provides explicit start/stop tracking, a live route trace, command context, KPIs and analysis results.
 
 A pending assignment is not treated as a journey. Planned delivery information is shown as command context; movement metrics are only calculated from GPS points captured in an explicitly started session.
