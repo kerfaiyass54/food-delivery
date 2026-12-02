@@ -1,5 +1,6 @@
 {
   "apiBaseUrl": "/api",
   "ownerId": 1,
-  "chefId": 1
+  "chefId": 1,
+  "deliveryManId": 1
 }
