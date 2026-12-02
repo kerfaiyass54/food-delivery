@@ -37,7 +37,7 @@ export class OwnerDeliveriesComponent {
     const term = this.orderSearch().trim().toLocaleLowerCase();
     if (!term) return this.orders();
     return this.orders().filter(order =>
-      [String(order.id), order.clientName, order.chefName,
+      [String(order.id), String(order.clientId), String(order.chefId),
         ...order.products.map(product => product.productName)]
         .some(value => value.toLocaleLowerCase().includes(term)));
   });
@@ -61,7 +61,11 @@ export class OwnerDeliveriesComponent {
       const [orders, deliveries] = await Promise.all([
         this.api.getOrders(this.orderStatus()), this.api.getDeliveries()
       ]);
-      this.orders.set(orders);
+      const deliveryByOrder = new Map(deliveries.map(delivery => [delivery.foodOrderId, delivery]));
+      this.orders.set(orders.map(order => ({
+        ...order,
+        delivery: deliveryByOrder.get(order.id) ?? null,
+      })));
       this.deliveries.set(deliveries);
     } catch {
       this.error.set('Unable to load restaurant orders and deliveries. Check the connection and retry.');
