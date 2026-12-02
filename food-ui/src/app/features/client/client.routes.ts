@@ -7,6 +7,7 @@ export const CLIENT_ROUTES: Routes = [
     component: ClientShellComponent,
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'shop' },
+      { path: 'events', loadComponent: () => import('./events/events').then(module => module.ClientEventsComponent) },
       {
         path: 'shop',
         loadComponent: () => import('./shop/shop').then(module => module.ClientShopComponent),
