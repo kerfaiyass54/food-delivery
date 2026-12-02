@@ -10,10 +10,8 @@ public class FoodOrder
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
     public int ClientId { get; set; }
     [Required] public Client Client { get; set; } = null!;
-    public int ChefId { get; set; }
-    [Required] public Chef Chef { get; set; } = null!;
     public ICollection<OrderProduct> Products { get; set; } = new List<OrderProduct>();
 
-    // Calculated from order lines; it is deliberately not persisted as a second source of truth.
+    // The total is derived from the requested product lines, not stored separately.
     public decimal TotalPrice => Products.Sum(line => (line.Product.Price ?? 0m) * line.Quantity);
 }
