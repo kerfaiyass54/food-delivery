@@ -31,3 +31,20 @@ jobs:
         run: python -m compileall -q app migrations scripts tests
       - name: Run unit tests
         run: python -m pytest -q
+
+  angular-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: food-ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: food-ui/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build Angular application
+        run: npm run build
