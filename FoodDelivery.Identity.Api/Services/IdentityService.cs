@@ -49,9 +49,9 @@ public sealed class IdentityService : IIdentityService
         var updated = old with { Email=r.Email, FirstName=r.FirstName, LastName=r.LastName, Enabled=r.Enabled, Attributes=attributes };
         await keycloak.UpdateUserAsync(updated,ct);
         try {
-            var roles=await keycloak.GetRolesAsync(id,ct);
+            var syncedRoles=await keycloak.GetRolesAsync(id,ct);
             var row=await db.Users.SingleOrDefaultAsync(x=>x.KeycloakId==id,ct) ?? new IdentityUser { KeycloakId=id };
-            Copy(updated,roles,row); row.SyncStatus="Synced"; row.UpdatedAt=DateTimeOffset.UtcNow;
+            Copy(updated,syncedRoles,row); row.SyncStatus="Synced"; row.UpdatedAt=DateTimeOffset.UtcNow;
             if(db.Entry(row).State==EntityState.Detached) db.Users.Add(row);
             await db.SaveChangesAsync(ct); return Map(row);
         } catch {
