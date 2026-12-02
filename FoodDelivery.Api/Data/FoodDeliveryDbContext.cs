@@ -23,6 +23,8 @@ public sealed class FoodDeliveryDbContext : DbContext
     public DbSet<OrderProduct> OrderProducts => Set<OrderProduct>();
     public DbSet<DeliveryMan> DeliveryMen => Set<DeliveryMan>();
     public DbSet<Delivery> Deliveries => Set<Delivery>();
+    public DbSet<Event> Events => Set<Event>();
+    public DbSet<Ticket> Tickets => Set<Ticket>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -163,6 +165,32 @@ public sealed class FoodDeliveryDbContext : DbContext
                 new DeliveryMan { Id = 1, Name = "Alex Morgan", Speed = 25.00m, Price = 4.50m },
                 new DeliveryMan { Id = 2, Name = "Sam Taylor", Speed = 30.00m, Price = 5.00m },
                 new DeliveryMan { Id = 3, Name = "Jordan Lee", Speed = 22.00m, Price = 4.00m });
+        });
+
+        modelBuilder.Entity<Event>(entity =>
+        {
+            entity.ToTable("Events");
+            entity.Property(x => x.Name).IsRequired().HasMaxLength(150);
+            entity.Property(x => x.Theme).IsRequired().HasMaxLength(100);
+            entity.Property(x => x.Description).IsRequired().HasMaxLength(2000);
+            entity.HasIndex(x => new { x.RestaurantId, x.Date });
+            entity.HasIndex(x => x.Date);
+            entity.HasOne(x => x.Restaurant).WithMany(x => x.Events)
+                .HasForeignKey(x => x.RestaurantId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Ticket>(entity =>
+        {
+            entity.ToTable("Tickets");
+            entity.Property(x => x.Price).HasPrecision(18, 2);
+            entity.Property(x => x.DateBuy).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.HasCheckConstraint("CK_Tickets_Price_Positive", "\"Price\" > 0");
+            entity.HasIndex(x => x.ClientId);
+            entity.HasIndex(x => new { x.EventId, x.ClientId }).IsUnique();
+            entity.HasOne(x => x.Event).WithMany(x => x.Tickets)
+                .HasForeignKey(x => x.EventId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.Client).WithMany(x => x.Tickets)
+                .HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Delivery>(entity =>
