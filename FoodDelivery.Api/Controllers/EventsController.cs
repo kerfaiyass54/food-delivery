@@ -80,6 +80,7 @@ public sealed class EventsController : ControllerBase
  [HttpPost("api/owners/{ownerId:int}/events/{eventId:int}/delay")]
  public async Task<ActionResult<EventDto>> Delay(int ownerId, int eventId, [FromBody] DelayEventRequest request, CancellationToken ct)
  {
+  if (!User.CanAccessResource("owner_id", ownerId)) return Forbid();
   var item = await FindOwned(ownerId, eventId, ct);
   if (item is null) return NotFound(new ProblemDetails { Title = "Event not found" });
   if (item.Status == "Cancelled") return Conflict(new ProblemDetails { Title = "A cancelled event cannot be rescheduled." });
@@ -92,6 +93,7 @@ public sealed class EventsController : ControllerBase
  [HttpPost("api/owners/{ownerId:int}/events/{eventId:int}/cancel")]
  public async Task<ActionResult<EventDto>> Cancel(int ownerId, int eventId, [FromBody] CancelEventRequest request, CancellationToken ct)
  {
+  if (!User.CanAccessResource("owner_id", ownerId)) return Forbid();
   var item = await FindOwned(ownerId, eventId, ct);
   if (item is null) return NotFound(new ProblemDetails { Title = "Event not found" });
   if (item.Status == "Cancelled") return Conflict(new ProblemDetails { Title = "Event is already cancelled." });
