@@ -23,15 +23,13 @@ public partial class AddDeliveriesAndOrderTotals : Migration
             defaultValue: 0m);
 
         // Backfill existing orders using the product prices and quantities currently recorded.
-        migrationBuilder.Sql("""
-            UPDATE "Orders" AS o
-            SET "TotalPrice" = COALESCE((
-                SELECT SUM(COALESCE(p."Price", 0) * op."Quantity")
-                FROM "OrderProducts" AS op
-                INNER JOIN "Products" AS p ON p."Id" = op."ProductId"
-                WHERE op."OrderId" = o."Id"
-            ), 0);
-            """);
+        migrationBuilder.Sql(@"UPDATE ""Orders"" AS o
+            SET ""TotalPrice"" = COALESCE((
+                SELECT SUM(COALESCE(p.""Price"", 0) * op.""Quantity"")
+                FROM ""OrderProducts"" AS op
+                INNER JOIN ""Products"" AS p ON p.""Id"" = op.""ProductId""
+                WHERE op.""OrderId"" = o.""Id""
+            ), 0);");
 
         migrationBuilder.CreateTable(
             name: "DeliveryMen",
