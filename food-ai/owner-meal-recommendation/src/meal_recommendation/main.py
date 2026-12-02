@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api.health import router as health_router
+from .security import KeycloakAuthMiddleware
 from .api.routes import router as recommendation_router
 from .application.agents.existing_meals_agent import ExistingMealsAgent
 from .application.agents.quantity_budget_agent import QuantityBudgetAgent
@@ -60,6 +61,7 @@ def create_app() -> FastAPI:
         CORSMiddleware, allow_origins=settings.allowed_origins, allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Content-Type", "Authorization"],
     )
+    application.add_middleware(KeycloakAuthMiddleware)
     application.include_router(health_router)
     application.include_router(recommendation_router)
     return application
