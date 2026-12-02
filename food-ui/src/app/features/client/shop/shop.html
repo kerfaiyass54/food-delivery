@@ -11,7 +11,7 @@
     <div>
       <span class="section-eyebrow"><i></i> GOOD FOOD, GOOD MOOD</span>
       <h1>A little more <em>delicious.</em></h1>
-      <p>Fresh picks from the kitchens and chefs in your Food Delivery community.</p>
+      <p>Discover fresh picks, build your command, and send it straight to the chef.</p>
     </div>
     <div class="intro-mark menu-mark" aria-hidden="true">
       <span><i class="bi bi-basket2-heart"></i></span><small>MADE FRESH</small>
@@ -31,6 +31,35 @@
   @if (success()) {
     <div class="commerce-success" role="status"><i class="bi bi-check-circle-fill"></i>{{ success() }}<a routerLink="/client/orders">See activity <i class="bi bi-arrow-right"></i></a></div>
   }
+
+  <section class="command-builder" aria-label="Your command">
+    <div class="command-builder-heading">
+      <div><span class="section-eyebrow"><i></i> YOUR COMMAND</span><h2>Build your order</h2><p>{{ cartCount() }} item(s) selected · one chef per command</p></div>
+      <div class="command-basket"><i class="bi bi-basket2"></i><b>{{ cartCount() }}</b></div>
+    </div>
+    @if (cartItems().length) {
+      <div class="command-items">
+        @for (item of cartItems(); track item.product.id) {
+          <div class="command-item">
+            <div class="command-item-icon"><i class="bi bi-egg-fried"></i></div>
+            <div class="command-item-info"><b>{{ item.product.name }}</b><small>Chef {{ item.product.chefId }} · {{ item.product.price | number: '1.2-2' }} each</small></div>
+            <input aria-label="Command quantity" type="number" min="1" [max]="item.product.stock" [ngModel]="item.quantity" (ngModelChange)="updateCartQuantity(item.product.id, $event)" [name]="'cart-' + item.product.id" />
+            <strong>{{ (item.product.price ?? 0) * item.quantity | number: '1.2-2' }}</strong>
+            <button type="button" aria-label="Remove item" (click)="removeFromCart(item.product.id)"><i class="bi bi-x-lg"></i></button>
+          </div>
+        }
+      </div>
+      <div class="command-checkout">
+        <label>Preferred time <input type="time" [(ngModel)]="orderTime" name="command-time" /></label>
+        <div class="command-total"><small>ESTIMATED TOTAL</small><b>{{ cartTotal() | number: '1.2-2' }}</b></div>
+        <button type="button" [disabled]="placingOrder() || !data.clientId()" (click)="placeCommand()">
+          <i class="bi bi-send"></i>{{ placingOrder() ? 'Sending command…' : 'Send command' }}
+        </button>
+      </div>
+    } @else {
+      <div class="command-empty"><i class="bi bi-bag-plus"></i><span>Your command is empty. Add dishes below to get started.</span></div>
+    }
+  </section>
 
   <section class="menu-heading">
     <div><span class="section-eyebrow"><i></i> FROM THE KITCHENS</span><h2>Today’s good things</h2></div>
@@ -59,8 +88,8 @@
               <button type="button" class="buy-button" [disabled]="actionProductId() === product.id || product.stock < 1 || !data.clientId() || product.price === null || product.price <= 0" (click)="buy(product)">
                 <i class="bi bi-bag-heart"></i>{{ actionProductId() === product.id ? 'Working…' : 'Buy' }}
               </button>
-              <button type="button" class="order-button" [disabled]="actionProductId() === product.id || product.stock < 1 || !data.clientId()" (click)="order(product)">
-                Order for <input aria-label="Order time" type="time" [ngModel]="orderTime" (ngModelChange)="orderTime = $event" [name]="'time-' + product.id" />
+              <button type="button" class="order-button" [disabled]="product.stock < 1 || !data.clientId() || product.price === null || product.price <= 0 || (cartChefId() !== null && cartChefId() !== product.chefId)" (click)="addToCart(product)">
+                <i class="bi bi-plus-lg"></i>{{ cart()[product.id] ? 'Add more' : 'Add to command' }}
               </button>
             </div>
           </div>
