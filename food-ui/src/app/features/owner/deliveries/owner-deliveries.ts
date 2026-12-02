@@ -4,7 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { OwnerDeliveryService } from '../../../core/services/owner/owner-delivery.service';
-import { DeliveryManSearchResult, OwnerOrder } from '../../../shared/models/owner-order.model';
+import {
+  DeliveryManSearchResult,
+  OwnerDelivery,
+  OwnerOrder,
+} from '../../../shared/models/owner-order.model';
 
 @Component({
   selector: 'app-owner-deliveries',
@@ -16,19 +20,21 @@ import { DeliveryManSearchResult, OwnerOrder } from '../../../shared/models/owne
 })
 export class OwnerDeliveriesComponent {
   private readonly api = inject(OwnerDeliveryService);
-  private readonly deliverySearchChanges = new Subject<string>();
+  private readonly searchChanges = new Subject<string>();
 
   readonly orders = signal<OwnerOrder[]>([]);
+  readonly deliveries = signal<OwnerDelivery[]>([]);
   readonly deliveryMen = signal<DeliveryManSearchResult[]>([]);
   readonly loading = signal(true);
   readonly searching = signal(false);
-  readonly assigning = signal<number | null>(null);
+  readonly creating = signal(false);
+  readonly updatingDeliveryId = signal<number | null>(null);
   readonly error = signal<string | null>(null);
   readonly success = signal<string | null>(null);
-  readonly status = signal('');
-  readonly search = signal('');
+  readonly orderStatus = signal('');
   readonly orderSearch = signal('');
-  readonly selectedOrder = signal<OwnerOrder | null>(null);
+  readonly deliverySearch = signal('');
+  readonly assignmentDialogOpen = signal(false);
 
   readonly visibleOrders = computed(() => {
     const term = this.orderSearch().trim().toLocaleLowerCase();
@@ -44,14 +50,16 @@ export class OwnerDeliveriesComponent {
     );
   });
 
-  readonly pendingOrders = computed(
-    () => this.orders().filter(order => !order.delivery && order.status.toLowerCase() !== 'cancelled').length,
+  readonly pendingDeliveries = computed(
+    () => this.deliveries().filter(delivery => delivery.status === 'Pending').length,
   );
-  readonly assignedOrders = computed(() => this.orders().filter(order => !!order.delivery).length);
-  readonly revenue = computed(() => this.orders().reduce((sum, order) => sum + order.totalPrice, 0));
+  readonly completedDeliveries = computed(
+    () => this.deliveries().filter(delivery => delivery.status === 'Done').length,
+  );
+  readonly activeDeliveries = computed(() => this.pendingDeliveries());
 
   constructor() {
-    this.deliverySearchChanges
+    this.searchChanges
       .pipe(debounceTime(280), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe(() => void this.findDeliveryMen());
 
@@ -63,36 +71,45 @@ export class OwnerDeliveriesComponent {
     this.error.set(null);
 
     try {
-      this.orders.set(await this.api.getOrders(this.status()));
+      const [orders, deliveries] = await Promise.all([
+        this.api.getOrders(this.orderStatus()),
+        this.api.getDeliveries(),
+      ]);
+      this.orders.set(orders);
+      this.deliveries.set(deliveries);
     } catch {
-      this.error.set('Unable to load restaurant orders. Please check the connection and retry.');
+      this.error.set('Unable to load restaurant operations. Check the connection and retry.');
     } finally {
       this.loading.set(false);
     }
   }
 
-  async filterStatus(value: string): Promise<void> {
-    this.status.set(value);
+  async filterOrderStatus(value: string): Promise<void> {
+    this.orderStatus.set(value);
     await this.load();
   }
 
-  async openAssignment(order: OwnerOrder): Promise<void> {
-    this.selectedOrder.set(order);
-    this.search.set('');
-    await this.findDeliveryMen();
+  openCreateDelivery(): void {
+    this.assignmentDialogOpen.set(true);
+    this.deliverySearch.set('');
+    this.error.set(null);
+    void this.findDeliveryMen();
+  }
+
+  closeDialog(): void {
+    this.assignmentDialogOpen.set(false);
+    this.deliveryMen.set([]);
   }
 
   onDeliverySearchChange(value: string): void {
-    this.search.set(value);
-    this.deliverySearchChanges.next(value);
+    this.deliverySearch.set(value);
+    this.searchChanges.next(value);
   }
 
   async findDeliveryMen(): Promise<void> {
     this.searching.set(true);
-    this.error.set(null);
-
     try {
-      this.deliveryMen.set(await this.api.searchDeliveryMen(this.search().trim()));
+      this.deliveryMen.set(await this.api.searchDeliveryMen(this.deliverySearch().trim()));
     } catch {
       this.error.set('Delivery-partner search is unavailable. Please try again.');
       this.deliveryMen.set([]);
@@ -101,35 +118,42 @@ export class OwnerDeliveriesComponent {
     }
   }
 
-  async assign(man: DeliveryManSearchResult): Promise<void> {
-    const order = this.selectedOrder();
-    if (!order) return;
-
-    this.assigning.set(order.id);
+  async createDelivery(man: DeliveryManSearchResult): Promise<void> {
+    this.creating.set(true);
     this.error.set(null);
     this.success.set(null);
 
     try {
-      const updated = await this.api.assign(order.id, man.id);
-      this.orders.update(rows => rows.map(row => row.id === updated.id ? updated : row));
-      this.selectedOrder.set(null);
-      this.success.set(`Delivery partner ${man.name} assigned to order #${order.id}.`);
+      const delivery = await this.api.createDelivery(man.id);
+      this.deliveries.update(rows => [delivery, ...rows]);
+      this.closeDialog();
+      this.success.set(`Delivery #${delivery.id} created and assigned to ${man.name}.`);
     } catch (error: unknown) {
       const detail = (error as { error?: { detail?: string } })?.error?.detail;
-      this.error.set(detail ?? 'Could not assign this delivery. Refresh the orders and try again.');
+      this.error.set(detail ?? 'Could not create this delivery. Refresh and try again.');
     } finally {
-      this.assigning.set(null);
+      this.creating.set(false);
+    }
+  }
+
+  async finishDelivery(delivery: OwnerDelivery, status: 'Done' | 'Broken' | 'Cancelled'): Promise<void> {
+    this.updatingDeliveryId.set(delivery.id);
+    this.error.set(null);
+    this.success.set(null);
+
+    try {
+      const updated = await this.api.updateDeliveryStatus(delivery.id, status);
+      this.deliveries.update(rows => rows.map(row => row.id === updated.id ? updated : row));
+      this.success.set(`Delivery #${updated.id} marked as ${status.toLowerCase()}.`);
+    } catch (error: unknown) {
+      const detail = (error as { error?: { detail?: string } })?.error?.detail;
+      this.error.set(detail ?? 'Could not update this delivery. Refresh and try again.');
+    } finally {
+      this.updatingDeliveryId.set(null);
     }
   }
 
   productSummary(order: OwnerOrder): string {
-    return order.products
-      .map(product => `${product.quantity} × ${product.productName}`)
-      .join(' · ');
-  }
-
-  closeDialog(): void {
-    this.selectedOrder.set(null);
-    this.deliveryMen.set([]);
+    return order.products.map(product => `${product.quantity} × ${product.productName}`).join(' · ');
   }
 }
