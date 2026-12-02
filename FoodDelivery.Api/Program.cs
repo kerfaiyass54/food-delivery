@@ -14,7 +14,11 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Database connection string is missing. Set ConnectionStrings__FoodDelivery or user secrets.");
 }
 
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+ options.JsonSerializerOptions.Converters.Add(new FoodDelivery.Api.Infrastructure.Json.DateOnlyJsonConverter());
+ options.JsonSerializerOptions.Converters.Add(new FoodDelivery.Api.Infrastructure.Json.TimeOnlyJsonConverter());
+});
 builder.Services.AddDbContext<FoodDeliveryDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddCors(options =>
 {
