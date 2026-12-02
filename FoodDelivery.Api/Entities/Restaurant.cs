@@ -42,4 +42,6 @@ public class Restaurant
     public ICollection<RestaurantOperatingDay> OperatingDays { get; set; } = new List<RestaurantOperatingDay>();
 
     public ICollection<RestaurantOffDay> OffDays { get; set; } = new List<RestaurantOffDay>();
+
+    public ICollection<Event> Events { get; set; } = new List<Event>();
 }
