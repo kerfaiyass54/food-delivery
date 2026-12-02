@@ -185,7 +185,6 @@ public sealed class FoodDeliveryDbContext : DbContext
             entity.Property(x => x.Price).HasPrecision(18, 2);
             entity.Property(x => x.DateBuy).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.HasCheckConstraint("CK_Tickets_Price_Positive", "\"Price\" > 0");
-            entity.HasIndex(x => x.EventId);
             entity.HasIndex(x => x.ClientId);
             entity.HasIndex(x => new { x.EventId, x.ClientId }).IsUnique();
             entity.HasOne(x => x.Event).WithMany(x => x.Tickets)
