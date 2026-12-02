@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using System.Data;
 using FoodDelivery.Api.Contracts.Events;
 using FoodDelivery.Api.Data;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace FoodDelivery.Api.Controllers;
 
 [ApiController]
+[Authorize(Policy = "OwnerOnly")]
 public sealed class EventsController : ControllerBase
 {
  private readonly FoodDeliveryDbContext _db;
