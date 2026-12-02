@@ -12,8 +12,7 @@ public sealed record OwnerOrderDto(
     int ChefId,
     string ChefName,
     decimal TotalPrice,
-    IReadOnlyList<OwnerOrderLineDto> Products,
-    OwnerDeliverySummaryDto? Delivery)
+    IReadOnlyList<OwnerOrderLineDto> Products)
 {
     public static OwnerOrderDto From(FoodOrder order) => new(
         order.Id,
@@ -29,23 +28,7 @@ public sealed record OwnerOrderDto(
             line.ProductId,
             line.Product.Name,
             line.Quantity,
-            line.Product.Price ?? 0m)).ToArray(),
-        order.Delivery is null
-            ? null
-            : new OwnerDeliverySummaryDto(
-                order.Delivery.Id,
-                order.Delivery.Status.ToString(),
-                order.Delivery.DeliveryManId,
-                order.Delivery.DeliveryMan.Name,
-                order.Delivery.Date));
-    }
+            line.Product.Price ?? 0m)).ToArray());
 }
 
 public sealed record OwnerOrderLineDto(int ProductId, string ProductName, int Quantity, decimal UnitPrice);
-
-public sealed record OwnerDeliverySummaryDto(
-    int Id,
-    string Status,
-    int DeliveryManId,
-    string DeliveryManName,
-    DateTimeOffset Date);
