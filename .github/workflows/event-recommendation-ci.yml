@@ -1,0 +1,39 @@
+name: Event recommendation CI
+
+on:
+  pull_request:
+    paths:
+      - "food-ai/event-recommendation/**"
+      - "FoodDelivery.Api/**"
+  push:
+    branches:
+      - feature/client-event-recommendations
+    paths:
+      - "food-ai/event-recommendation/**"
+      - "FoodDelivery.Api/**"
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: food-ai/event-recommendation
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: food-ai/event-recommendation/pyproject.toml
+      - run: python -m pip install -e ".[test]"
+      - run: pytest -q
+
+  dotnet-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "6.0.x"
+      - run: dotnet restore FoodDelivery.Api/FoodDelivery.Api.csproj
+      - run: dotnet build FoodDelivery.Api/FoodDelivery.Api.csproj --no-restore
