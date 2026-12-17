@@ -52,7 +52,8 @@ public sealed class EventRecommendationService : IEventRecommendationService
         CancellationToken cancellationToken)
     {
         var baseUrl = _configuration["EventRecommendation:BaseUrl"] ?? "http://localhost:8022";
-        if (!_environment.IsDevelopment() &&
+        var allowInsecureHttp = _configuration.GetValue<bool>("EventRecommendation:AllowInsecureHttp");
+        if (!_environment.IsDevelopment() && !allowInsecureHttp &&
             (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var serviceUri) || serviceUri.Scheme != Uri.UriSchemeHttps))
             throw new InvalidOperationException("Event recommendation service must use HTTPS outside development.");
         var client = _httpClientFactory.CreateClient("EventRecommendation");
