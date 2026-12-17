@@ -1,0 +1,3 @@
+# Never commit locally generated Kubernetes secrets.
+secrets.env
+*.secret.yaml

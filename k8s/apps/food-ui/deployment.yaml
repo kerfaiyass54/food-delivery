@@ -24,6 +24,10 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+      volumes:
+        - name: runtime-config
+          configMap:
+            name: food-ui-runtime-config
       containers:
         - name: food-ui
           image: ghcr.io/kerfaiyass54/food-delivery/food-ui:latest
@@ -32,6 +36,11 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
+          volumeMounts:
+            - name: runtime-config
+              mountPath: /usr/share/nginx/html/config.json
+              subPath: config.json
+              readOnly: true
           envFrom:
             - configMapRef:
                 name: food-delivery-config

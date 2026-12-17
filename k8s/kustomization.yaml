@@ -5,3 +5,5 @@ resources:
   - base
   - apps
   - data
+  - security
+  - data
