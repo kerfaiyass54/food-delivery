@@ -60,7 +60,7 @@ Push every image after building, for example:
 docker push ghcr.io/kerfaiyass54/food-delivery/fooddelivery-api:latest
 ```
 
-For reproducible deployments, replace `latest` with immutable version tags and update the image references or use Kustomize image overrides.
+For reproducible deployments, replace `latest` with immutable version tags and update the image references or use Kustomize image overrides. If the GHCR packages are private, create an `imagePullSecret` with a read-only registry token and attach it to the `food-delivery` namespace's default ServiceAccount before starting the workloads; do not put registry tokens in manifests.
 
 ## Configure secrets
 
