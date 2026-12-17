@@ -12,4 +12,5 @@ data:
   Keycloak__Realm: food-delivery
   ELASTICSEARCH_URL: http://elasticsearch.food-delivery.svc.cluster.local:9200
   API_PREFIX: /api/v1
-  APP_ENV: production
+  APP_ENV: development
+  KEYCLOAK_ISSUER: http://keycloak.food-delivery.local/realms/food-delivery
