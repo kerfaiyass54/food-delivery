@@ -61,6 +61,10 @@ spec:
                   key: KEYCLOAK_ADMIN_PASSWORD
             - name: KC_DB
               value: postgres
+            - name: KC_HOSTNAME
+              value: http://keycloak.food-delivery.local
+            - name: KC_HOSTNAME_STRICT
+              value: "false"
             - name: KC_DB_URL_HOST
               value: postgres
             - name: KC_DB_URL_DATABASE
