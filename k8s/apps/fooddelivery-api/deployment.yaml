@@ -38,7 +38,7 @@ spec:
             - name: ASPNETCORE_URLS
               value: "http://+:8080"
             - name: Kafka__BootstrapServers
-              value: "kafka.world-cup.svc.cluster.local:9092"
+              value: "kafka.food-delivery.svc.cluster.local:9092"
             - name: ConnectionStrings__FoodDelivery
               valueFrom:
                 secretKeyRef:
