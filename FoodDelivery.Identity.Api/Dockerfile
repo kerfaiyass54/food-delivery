@@ -10,5 +10,6 @@ WORKDIR /app
 ENV ASPNETCORE_URLS=http://+:8080 ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 COPY --from=build /app/publish .
-USER $APP_UID
+RUN groupadd --system app && useradd --system --uid 10001 --gid app app
+USER 10001
 ENTRYPOINT ["dotnet", "FoodDelivery.Identity.Api.dll"]
