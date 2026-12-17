@@ -11,7 +11,7 @@ Review and merge the pull requests in order:
 3. `k8s/03-security-networking` — Ingress, Secrets template, UI runtime ConfigMap, NetworkPolicies and read-only operations RBAC.
 4. `k8s/04-operations-docs` — Alembic migration Jobs, GPS retention CronJob, HPAs and this guide.
 
-Each branch is based on the previous branch. Merge in that order. PRs are intentionally stacked.
+Each branch is based on the previous branch. Merge in that order. After each PR is merged into `main`, retarget the next PR's base branch to `main` before merging it. Keep the intermediate branches until the series is complete. PRs are intentionally stacked.
 
 ## Platform inventory
 
