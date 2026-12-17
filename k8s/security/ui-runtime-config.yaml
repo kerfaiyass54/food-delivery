@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: food-ui-runtime-config
+  namespace: food-delivery
+data:
+  config.json: |
+    {
+      "apiBaseUrl": "http://api.food-delivery.local",
+      "ownerId": 1,
+      "chefId": 1,
+      "deliveryManId": 1,
+      "mealRecommendationServiceUrl": "http://owner-meal-recommendation.food-delivery.local",
+      "commandDescriptionServiceUrl": "http://command-descriptions.food-delivery.local",
+      "analyticsBaseUrl": "http://delivery-movement-analytics.food-delivery.local/api/v1"
+    }
