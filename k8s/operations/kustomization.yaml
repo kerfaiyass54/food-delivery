@@ -3,5 +3,6 @@ kind: Kustomization
 namespace: food-delivery
 resources:
   - migrations.yaml
+  - kafka-topics-job.yaml
   - cronjobs.yaml
   - autoscaling.yaml
