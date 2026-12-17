@@ -10,6 +10,11 @@ data:
   KAFKA_BOOTSTRAP_SERVERS: kafka.food-delivery.svc.cluster.local:9092
   Keycloak__BaseUrl: http://keycloak.food-delivery.svc.cluster.local:8080
   Keycloak__Realm: food-delivery
+  Authentication__Keycloak__Authority: http://keycloak.food-delivery.local/realms/food-delivery
+  Authentication__Keycloak__Audience: food-delivery-api
+  Authentication__Keycloak__RequireHttpsMetadata: "false"
+  Cors__AllowedOrigins__0: http://food-delivery.local
+  CORS_ORIGINS: http://food-delivery.local
   ELASTICSEARCH_URL: http://elasticsearch.food-delivery.svc.cluster.local:9200
   API_PREFIX: /api/v1
   APP_ENV: production
