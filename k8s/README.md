@@ -115,7 +115,7 @@ dotnet tool install --global dotnet-ef --version 6.0.36
 dotnet ef database update --project FoodDelivery.Api --startup-project FoodDelivery.Api
 ```
 
-The operations Kustomize resources include Alembic Jobs for the separate restaurant-analysis and delivery-movement-analytics tables. Check completion with `kubectl -n food-delivery get jobs`.
+The operations Kustomize resources include an idempotent Kafka topic initialization Job and Alembic Jobs for the separate restaurant-analysis and delivery-movement-analytics tables. Check completion with `kubectl -n food-delivery get jobs`.
 
 For least-privilege operation, provision dedicated read-only PostgreSQL roles for analytics services and grant access to the relevant tables after schema initialization. The sample secret uses the application DB account as a bootstrap convenience; do not retain broad write permissions for read-only analytics services in production.
 
@@ -160,8 +160,8 @@ The GPS retention cleanup runs daily at 03:20 UTC using the service's existing p
 - Kafka uses plaintext listeners and auto topic creation is disabled. Create the required topics before enabling the request/reply workflows.
 - Keycloak runs in development mode. Configure production hostname, TLS, database settings and startup mode before production.
 - Elasticsearch security is disabled in this baseline. Do not expose it outside the cluster.
-- The frontend is a static Angular build; runtime URLs are supplied through the mounted ConfigMap. Validate every browser-facing URL and CORS origin in the target environment.
-- Some services require MongoDB and/or Elasticsearch although these are not all part of the current primary Compose file; the Kubernetes data layer includes them.
+- The frontend is a static Angular build; its Keycloak URL and service URLs are loaded from the mounted runtime ConfigMap. The browser-facing Keycloak issuer, .NET JWT authority and Python `KEYCLOAK_ISSUER` must match exactly. Configure the `food-delivery-ui` client redirect URI/web origin and audience mappers for the .NET APIs and each protected Python API. The seven protected Python services require their dedicated `KEYCLOAK_AUDIENCE` values; set `APP_ENV=production`, HTTPS issuer URLs and `RequireHttpsMetadata=true` when TLS is enabled.
+- Some services require MongoDB and/or Elasticsearch although these are not all part of the current primary Compose file; the Kubernetes data layer includes them. The chef-recommendations service currently has no JWT middleware, so it is intentionally omitted from public Ingress and remains ClusterIP-only until authentication is added.
 - API readiness probes use TCP when a stable HTTP health endpoint was not confirmed. Add service-specific health endpoints and replace TCP probes where possible.
 - NetworkPolicies require a CNI plugin that enforces them. Ingress controller namespace labels must match the installed controller.
 - Analytics services should use dedicated read-only database credentials and scoped Elasticsearch credentials.
