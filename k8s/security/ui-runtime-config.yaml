@@ -6,6 +6,9 @@ metadata:
 data:
   config.json: |
     {
+      "keycloakUrl": "http://keycloak.food-delivery.local",
+      "keycloakRealm": "food-delivery",
+      "keycloakClientId": "food-delivery-ui",
       "apiBaseUrl": "http://api.food-delivery.local",
       "ownerId": 1,
       "chefId": 1,
