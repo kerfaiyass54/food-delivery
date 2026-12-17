@@ -18,4 +18,5 @@ data:
   ELASTICSEARCH_URL: http://elasticsearch.food-delivery.svc.cluster.local:9200
   API_PREFIX: /api/v1
   EventRecommendation__BaseUrl: http://event-recommendation.food-delivery.svc.cluster.local:8022
-  APP_ENV: production
+  APP_ENV: development
+  KEYCLOAK_ISSUER: http://keycloak.food-delivery.local/realms/food-delivery
