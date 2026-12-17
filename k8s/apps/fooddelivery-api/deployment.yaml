@@ -32,6 +32,12 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: food-delivery-config
+            - secretRef:
+                name: food-delivery-secrets
+                optional: true
           env:
             - name: ASPNETCORE_ENVIRONMENT
               value: "Production"
