@@ -29,7 +29,7 @@ The PostgreSQL init ConfigMap creates the `fooddelivery` and `keycloak` database
 
 ## Prerequisites
 
-- A Kubernetes cluster with a default StorageClass and sufficient persistent storage.
+- Kubernetes 1.27+ with a default StorageClass and sufficient persistent storage.
 - NGINX Ingress Controller with the `nginx` IngressClass.
 - Metrics Server for HPAs.
 - A container registry containing all application images.
@@ -150,6 +150,13 @@ The frontend runtime ConfigMap mounts `config.json` into the NGINX document root
 
 Keycloak's issuer URL must be consistent between browser login, token issuer metadata and API JWT validation. Ensure the Keycloak hostname resolves from both the user's browser and the application Pods, or adjust the Keycloak hostname/backchannel and .NET authority settings for your cluster DNS.
 
+Configure the realm's audience mappers for these access-token audiences:
+
+- .NET: `food-delivery-api`, `food-delivery-identity-api`
+- Python: `food-delivery-command-descriptions-api`, `food-delivery-meal-planner-api`, `food-delivery-owner-meal-recommendation-api`, `food-delivery-event-recommendation-api`, `food-delivery-food-intelligence-api`, `food-delivery-restaurant-analysis-api`, `food-delivery-delivery-movement-api`
+
+The Angular public client must receive the audiences required by the APIs it calls. Keep the chef-recommendations API internal until its missing JWT middleware is implemented.
+
 ## Operations
 
 - Workloads: `kubectl -n food-delivery get all`
@@ -174,7 +181,7 @@ Prometheus scrapes itself and Keycloak. Grafana is internal-only; access it with
 - Some services require MongoDB and/or Elasticsearch although these are not all part of the current primary Compose file; the Kubernetes data layer includes them. The chef-recommendations service currently has no JWT middleware, so it is intentionally omitted from public Ingress and remains ClusterIP-only until authentication is added.
 - API readiness probes use TCP when a stable HTTP health endpoint was not confirmed. Add service-specific health endpoints and replace TCP probes where possible.
 - NetworkPolicies require a CNI plugin that enforces them. Ingress controller namespace labels must match the installed controller.
-- Analytics services should use dedicated read-only database credentials and scoped Elasticsearch credentials.
+- Analytics services should use dedicated read-only database credentials and scoped Elasticsearch credentials. The example uses a bootstrap database account for convenience; replace it with read-only roles after schema initialization.
 - No live cluster deployment, image build, database migration, Ingress routing or load test has been executed as part of authoring these manifests.
 
 ## Validation
