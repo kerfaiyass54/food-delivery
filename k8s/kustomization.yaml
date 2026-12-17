@@ -6,4 +6,5 @@ resources:
   - apps
   - data
   - security
-  - data
+  - operations
+  - monitoring
