@@ -22,7 +22,7 @@ spec:
         - name: alembic
           image: ghcr.io/kerfaiyass54/food-delivery/restaurant-analysis:latest
           imagePullPolicy: IfNotPresent
-          command: ["alembic", "upgrade", "head"]
+          command: ["sh", "-c", "until python -c 'import socket; socket.create_connection((\"postgres\", 5432), 2).close()'; do echo Waiting for PostgreSQL; sleep 5; done; alembic upgrade head"]
           envFrom:
             - configMapRef:
                 name: food-delivery-config
