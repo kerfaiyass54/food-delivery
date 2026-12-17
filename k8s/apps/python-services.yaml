@@ -352,6 +352,11 @@ spec:
           env:
             - name: KEYCLOAK_AUDIENCE
               value: "food-delivery-restaurant-analysis-api"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: food-delivery-secrets
+                  key: RESTAURANT_ANALYSIS_DATABASE_URL
           envFrom:
             - configMapRef:
                 name: food-delivery-config
