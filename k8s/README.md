@@ -117,13 +117,24 @@ The PostgreSQL StatefulSet creates the `fooddelivery` and `keycloak` databases. 
 kubectl -n food-delivery port-forward svc/postgres 5432:5432
 ```
 
-2. From a local checkout, set the connection variables from your local secret file and run the existing `food-database/scripts/initialize.sh` with `psql` installed. It creates the FoodDelivery tables, seed data and indexes.
-3. Apply the .NET EF Core migrations when needed:
+2. From a local checkout, export the application database password from your local secret file and run the existing initialization script with `psql` installed. It creates the FoodDelivery tables, seed data and indexes:
+
+```bash
+export PGPASSWORD="$(grep '^FOODDELIVERY_DB_PASSWORD=' k8s/security/secrets.env | cut -d= -f2-)"
+export FOODDELIVERY_DB_USER=fooddelivery
+export FOODDELIVERY_DB_NAME=fooddelivery
+sh food-database/scripts/initialize.sh
+```
+
+3. If you need to apply the .NET EF Core migrations, install the matching tool and provide the connection string while the port-forward is active:
 
 ```bash
 dotnet tool install --global dotnet-ef --version 6.0.36
+export ConnectionStrings__FoodDelivery="Host=localhost;Port=5432;Database=fooddelivery;Username=fooddelivery;Password=$PGPASSWORD"
 dotnet ef database update --project FoodDelivery.Api --startup-project FoodDelivery.Api
 ```
+
+Use the migration command only where it matches the database's existing schema/migration history; do not blindly replay an initial migration over an already initialized schema.
 
 The operations Kustomize resources include an idempotent Kafka topic initialization Job and Alembic Jobs for the separate restaurant-analysis and delivery-movement-analytics tables. Check completion with `kubectl -n food-delivery get jobs`.
 
@@ -143,7 +154,6 @@ Point the following hostnames to the Ingress controller address using local DNS 
 - `event-recommendation.food-delivery.local`
 - `food-intelligence.food-delivery.local`
 - `restaurant-analysis.food-delivery.local`
-- `chef-recommendations.food-delivery.local`
 - `delivery-movement-analytics.food-delivery.local`
 
 The frontend runtime ConfigMap mounts `config.json` into the NGINX document root and routes browser calls to these public hostnames. Configure TLS and secure cookies before exposing the application beyond a trusted development environment. The local `.local` hostnames are examples; use a real domain and valid certificate in shared environments.
