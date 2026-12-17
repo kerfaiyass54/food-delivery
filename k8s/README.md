@@ -87,16 +87,25 @@ Use an external secret manager or your platform's encrypted-secret mechanism in 
 
 ## Deploy
 
-After all images have been built and pushed:
+Build and push all application images, then create the namespace and Secret. Bring up the shared configuration and data services first:
+
+```bash
+kubectl apply -k k8s/base
+kubectl apply -k k8s/data
+kubectl -n food-delivery rollout status statefulset/postgres
+```
+
+Initialize the FoodDelivery database using the next section before starting application workloads and migration Jobs. Then apply the complete stack:
 
 ```bash
 kubectl apply -k k8s
 kubectl -n food-delivery get pods,services,statefulsets,deployments
 kubectl -n food-delivery get pvc
 kubectl -n food-delivery get ingress
+kubectl -n food-delivery get jobs,cronjobs,hpa
 ```
 
-The root Kustomize entrypoint assembles base, app workloads, data platform, security and operations resources. Ensure the namespace and Secret exist before applying.
+The root Kustomize entrypoint assembles base, app workloads, data platform, security, operations and monitoring resources. The initial data-service apply is intentionally separate so the existing FoodDelivery schema and seed data can be loaded before application and Alembic migration Jobs start.
 
 ## Initialize the application database
 
