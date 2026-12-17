@@ -5,6 +5,7 @@ metadata:
   namespace: food-delivery
 spec:
   clusterIP: None
+  publishNotReadyAddresses: true
   selector:
     app.kubernetes.io/name: kafka
   ports:
