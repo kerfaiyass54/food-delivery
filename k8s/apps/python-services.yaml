@@ -1,0 +1,534 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: meal-planner
+  namespace: food-delivery
+  labels:
+    app.kubernetes.io/name: meal-planner
+    app.kubernetes.io/part-of: food-delivery-platform
+    app.kubernetes.io/component: application
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: meal-planner
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: meal-planner
+        app.kubernetes.io/part-of: food-delivery-platform
+        app.kubernetes.io/component: application
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: meal-planner
+          image: ghcr.io/kerfaiyass54/food-delivery/meal-planner:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8014
+          envFrom:
+            - configMapRef:
+                name: food-delivery-config
+            - secretRef:
+                name: food-delivery-secrets
+                optional: true
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: meal-planner
+  namespace: food-delivery
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: meal-planner
+  ports:
+    - name: http
+      port: 8014
+      targetPort: http
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: owner-meal-recommendation
+  namespace: food-delivery
+  labels:
+    app.kubernetes.io/name: owner-meal-recommendation
+    app.kubernetes.io/part-of: food-delivery-platform
+    app.kubernetes.io/component: application
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: owner-meal-recommendation
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: owner-meal-recommendation
+        app.kubernetes.io/part-of: food-delivery-platform
+        app.kubernetes.io/component: application
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: owner-meal-recommendation
+          image: ghcr.io/kerfaiyass54/food-delivery/owner-meal-recommendation:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8016
+          envFrom:
+            - configMapRef:
+                name: food-delivery-config
+            - secretRef:
+                name: food-delivery-secrets
+                optional: true
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: owner-meal-recommendation
+  namespace: food-delivery
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: owner-meal-recommendation
+  ports:
+    - name: http
+      port: 8016
+      targetPort: http
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: event-recommendation
+  namespace: food-delivery
+  labels:
+    app.kubernetes.io/name: event-recommendation
+    app.kubernetes.io/part-of: food-delivery-platform
+    app.kubernetes.io/component: application
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: event-recommendation
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: event-recommendation
+        app.kubernetes.io/part-of: food-delivery-platform
+        app.kubernetes.io/component: application
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: event-recommendation
+          image: ghcr.io/kerfaiyass54/food-delivery/event-recommendation:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8022
+          envFrom:
+            - configMapRef:
+                name: food-delivery-config
+            - secretRef:
+                name: food-delivery-secrets
+                optional: true
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: event-recommendation
+  namespace: food-delivery
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: event-recommendation
+  ports:
+    - name: http
+      port: 8022
+      targetPort: http
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: food-intelligence
+  namespace: food-delivery
+  labels:
+    app.kubernetes.io/name: food-intelligence
+    app.kubernetes.io/part-of: food-delivery-platform
+    app.kubernetes.io/component: application
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: food-intelligence
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: food-intelligence
+        app.kubernetes.io/part-of: food-delivery-platform
+        app.kubernetes.io/component: application
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: food-intelligence
+          image: ghcr.io/kerfaiyass54/food-delivery/food-intelligence:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8012
+          envFrom:
+            - configMapRef:
+                name: food-delivery-config
+            - secretRef:
+                name: food-delivery-secrets
+                optional: true
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: food-intelligence
+  namespace: food-delivery
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: food-intelligence
+  ports:
+    - name: http
+      port: 8012
+      targetPort: http
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: restaurant-analysis
+  namespace: food-delivery
+  labels:
+    app.kubernetes.io/name: restaurant-analysis
+    app.kubernetes.io/part-of: food-delivery-platform
+    app.kubernetes.io/component: application
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: restaurant-analysis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: restaurant-analysis
+        app.kubernetes.io/part-of: food-delivery-platform
+        app.kubernetes.io/component: application
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: restaurant-analysis
+          image: ghcr.io/kerfaiyass54/food-delivery/restaurant-analysis:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: food-delivery-config
+            - secretRef:
+                name: food-delivery-secrets
+                optional: true
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: restaurant-analysis
+  namespace: food-delivery
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: restaurant-analysis
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chef-recommendations
+  namespace: food-delivery
+  labels:
+    app.kubernetes.io/name: chef-recommendations
+    app.kubernetes.io/part-of: food-delivery-platform
+    app.kubernetes.io/component: application
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: chef-recommendations
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: chef-recommendations
+        app.kubernetes.io/part-of: food-delivery-platform
+        app.kubernetes.io/component: application
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: chef-recommendations
+          image: ghcr.io/kerfaiyass54/food-delivery/chef-recommendations:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8013
+          envFrom:
+            - configMapRef:
+                name: food-delivery-config
+            - secretRef:
+                name: food-delivery-secrets
+                optional: true
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: chef-recommendations
+  namespace: food-delivery
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: chef-recommendations
+  ports:
+    - name: http
+      port: 8013
+      targetPort: http
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: delivery-movement-analytics
+  namespace: food-delivery
+  labels:
+    app.kubernetes.io/name: delivery-movement-analytics
+    app.kubernetes.io/part-of: food-delivery-platform
+    app.kubernetes.io/component: application
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: delivery-movement-analytics
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: delivery-movement-analytics
+        app.kubernetes.io/part-of: food-delivery-platform
+        app.kubernetes.io/component: application
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: delivery-movement-analytics
+          image: ghcr.io/kerfaiyass54/food-delivery/delivery-movement-analytics:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8011
+          envFrom:
+            - configMapRef:
+                name: food-delivery-config
+            - secretRef:
+                name: food-delivery-secrets
+                optional: true
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: delivery-movement-analytics
+  namespace: food-delivery
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: delivery-movement-analytics
+  ports:
+    - name: http
+      port: 8011
+      targetPort: http
