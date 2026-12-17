@@ -62,6 +62,7 @@ spec:
             capabilities:
               drop: ["ALL"]
 ---
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -76,6 +77,7 @@ spec:
       port: 8014
       targetPort: http
 
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -142,6 +144,7 @@ spec:
             capabilities:
               drop: ["ALL"]
 ---
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -156,6 +159,7 @@ spec:
       port: 8016
       targetPort: http
 
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -222,6 +226,7 @@ spec:
             capabilities:
               drop: ["ALL"]
 ---
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -236,6 +241,7 @@ spec:
       port: 8022
       targetPort: http
 
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -302,6 +308,7 @@ spec:
             capabilities:
               drop: ["ALL"]
 ---
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -316,6 +323,7 @@ spec:
       port: 8012
       targetPort: http
 
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -380,6 +388,7 @@ spec:
             capabilities:
               drop: ["ALL"]
 ---
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -394,6 +403,7 @@ spec:
       port: 8000
       targetPort: http
 
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -457,6 +467,7 @@ spec:
             capabilities:
               drop: ["ALL"]
 ---
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -471,6 +482,7 @@ spec:
       port: 8013
       targetPort: http
 
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -536,6 +548,7 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+---
 ---
 apiVersion: v1
 kind: Service
