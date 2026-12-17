@@ -22,6 +22,7 @@ Each branch is based on the previous branch. Merge in that order. PRs are intent
 | Python | command descriptions, meal planner, owner meal recommendation, event recommendation, food intelligence, restaurant analysis, chef recommendations, delivery movement analytics |
 | Data/messaging | PostgreSQL, Kafka, Redis, MongoDB, Elasticsearch |
 | Identity | Keycloak |
+| Monitoring | Prometheus and Grafana (internal Services) |
 | Edge | NGINX Ingress Controller (install separately) |
 
 The PostgreSQL init ConfigMap creates the `fooddelivery` and `keycloak` databases and their login roles. MongoDB is included because several Python bounded contexts use it, although the current primary Compose file does not run MongoDB.
@@ -151,7 +152,7 @@ Keycloak's issuer URL must be consistent between browser login, token issuer met
 - Scheduled retention cleanup: `kubectl -n food-delivery get cronjobs,jobs`
 - Autoscalers: `kubectl -n food-delivery get hpa`
 
-The GPS retention cleanup runs daily at 03:20 UTC using the service's existing purge script. Review and adjust the schedule and `GPS_RETENTION_DAYS` to match your data-retention policy.
+Prometheus scrapes itself and Keycloak. Grafana is internal-only; access it with `kubectl -n food-delivery port-forward svc/grafana 3000:3000`. The GPS retention cleanup runs daily at 03:20 UTC using the service's existing purge script. Review and adjust the schedule and `GPS_RETENTION_DAYS` to match your data-retention policy.
 
 ## Production and integration caveats
 
