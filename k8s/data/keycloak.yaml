@@ -10,6 +10,9 @@ spec:
     - name: http
       port: 8080
       targetPort: http
+    - name: management
+      port: 9000
+      targetPort: management
 ---
 apiVersion: apps/v1
 kind: Deployment
