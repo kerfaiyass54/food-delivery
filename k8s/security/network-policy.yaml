@@ -47,6 +47,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/component: application
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: batch
       ports:
         - protocol: TCP
           port: 5432
