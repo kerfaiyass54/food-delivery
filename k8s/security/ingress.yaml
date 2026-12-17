@@ -109,16 +109,6 @@ spec:
                 name: restaurant-analysis
                 port:
                   number: 8000
-    - host: chef-recommendations.food-delivery.local
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: chef-recommendations
-                port:
-                  number: 8013
     - host: delivery-movement-analytics.food-delivery.local
       http:
         paths:
