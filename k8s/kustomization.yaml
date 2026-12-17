@@ -4,3 +4,4 @@ namespace: food-delivery
 resources:
   - base
   - apps
+  - data
