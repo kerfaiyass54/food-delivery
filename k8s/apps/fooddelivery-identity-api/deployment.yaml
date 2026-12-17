@@ -47,6 +47,8 @@ spec:
               value: "http://keycloak:8080"
             - name: Keycloak__Realm
               value: "food-delivery"
+            - name: Authentication__Keycloak__Audience
+              value: "food-delivery-identity-api"
             - name: ConnectionStrings__FoodDelivery
               valueFrom:
                 secretKeyRef:
