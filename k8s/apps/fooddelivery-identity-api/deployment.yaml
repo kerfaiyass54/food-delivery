@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fooddelivery-identity-api
+  namespace: food-delivery
+  labels:
+    app.kubernetes.io/name: fooddelivery-identity-api
+    app.kubernetes.io/part-of: food-delivery-platform
+    app.kubernetes.io/component: application
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fooddelivery-identity-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: fooddelivery-identity-api
+        app.kubernetes.io/part-of: food-delivery-platform
+        app.kubernetes.io/component: application
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: fooddelivery-identity-api
+          image: ghcr.io/kerfaiyass54/food-delivery/identity-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: food-delivery-config
+            - secretRef:
+                name: food-delivery-secrets
+                optional: true
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+            - name: ASPNETCORE_URLS
+              value: "http://+:8080"
+            - name: Keycloak__BaseUrl
+              value: "http://keycloak:8080"
+            - name: Keycloak__Realm
+              value: "food-delivery"
+            - name: Authentication__Keycloak__Audience
+              value: "food-delivery-identity-api"
+            - name: ConnectionStrings__FoodDelivery
+              valueFrom:
+                secretKeyRef:
+                  name: food-delivery-secrets
+                  key: FOODDELIVERY_CONNECTION_STRING
+                  optional: true
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: food-delivery-secrets
+                  key: DATABASE_URL
+                  optional: true
+            - name: POSTGRES_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: food-delivery-secrets
+                  key: POSTGRES_DSN
+                  optional: true
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: food-delivery-secrets
+                  key: MONGO_URI
+                  optional: true
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: ELASTICSEARCH_URL
+              value: http://elasticsearch:9200
+          readinessProbe:
+            httpGet:
+                path: /health
+                port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+                path: /health
+                port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
