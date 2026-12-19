@@ -1,0 +1,83 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: restaurant-analysis-migrations
+  namespace: food-delivery
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: restaurant-analysis-migrations
+        app.kubernetes.io/part-of: food-delivery-platform
+        app.kubernetes.io/component: batch
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: alembic
+          image: ghcr.io/kerfaiyass54/food-delivery/restaurant-analysis:latest
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "until python -c 'import socket; socket.create_connection((\"postgres\", 5432), 2).close()'; do echo Waiting for PostgreSQL; sleep 5; done; alembic upgrade head"]
+          envFrom:
+            - configMapRef:
+                name: food-delivery-config
+            - secretRef:
+                name: food-delivery-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: delivery-movement-migrations
+  namespace: food-delivery
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: delivery-movement-migrations
+        app.kubernetes.io/part-of: food-delivery-platform
+        app.kubernetes.io/component: batch
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: alembic
+          image: ghcr.io/kerfaiyass54/food-delivery/delivery-movement-analytics:latest
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "until python -c 'import socket; socket.create_connection((\"postgres\", 5432), 2).close()'; do echo Waiting for PostgreSQL; sleep 5; done; alembic upgrade head"]
+          envFrom:
+            - configMapRef:
+                name: food-delivery-config
+            - secretRef:
+                name: food-delivery-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

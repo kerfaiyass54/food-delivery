@@ -1,0 +1,49 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: delivery-movement-retention
+  namespace: food-delivery
+spec:
+  schedule: "20 3 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: delivery-movement-retention
+            app.kubernetes.io/part-of: food-delivery-platform
+            app.kubernetes.io/component: batch
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: purge-expired-movement-data
+              image: ghcr.io/kerfaiyass54/food-delivery/delivery-movement-analytics:latest
+              imagePullPolicy: IfNotPresent
+              command: ["python", "-m", "scripts.purge_expired"]
+              envFrom:
+                - configMapRef:
+                    name: food-delivery-config
+                - secretRef:
+                    name: food-delivery-secrets
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: 500m
+                  memory: 768Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
