@@ -22,6 +22,11 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddKeycloakAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = builder.Configuration["Redis:Configuration"] ?? "localhost:6379";
+    options.InstanceName = "FoodDelivery:";
+});
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
